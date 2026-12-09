@@ -56,6 +56,7 @@ PORT=3000
 NODE_ENV=development
 
 DB_HOST=localhost
+DB_PORT=3306
 DB_USER=root
 DB_PASSWORD=tu_password
 DB_NAME=atlas
@@ -63,28 +64,40 @@ DB_NAME=atlas
 SESSION_SECRET=cambiar-por-string-aleatorio-largo-en-produccion
 ```
 
+**Nota**: `DB_PORT` es opcional, por defecto usa 3306.
+
 ### Script de Creación de Base de Datos
 
 `npm run crear-db` ejecuta `backend/database/seed.js` que:
 
-1. Elimina y recrea la base de datos `atlas`
-2. Crea todas las tablas (ver `backend/database/crear_base.sql`)
-3. Inserta usuarios demo con contraseñas ya hasheadas en bcrypt
-4. Inserta ejercicios comunes
+1. **Elimina y recrea** la base de datos `atlas` desde cero (⚠️ destruye todos los datos existentes)
+2. Crea todas las tablas con la estructura completa
+3. Inserta datos demo originales:
+   - **1 administrador**: Administrador / admin@atlas.local
+   - **12 entrenadores**: Prof. + nombre / entrenador001..012@atlas.local (cada uno con 3 turnos de mañana)
+   - **300 practicantes**: nombre / practicante001..300@atlas.local (asignados round-robin a entrenadores)
+   - **62 ejercicios comunes** (disponibles para todos los entrenadores)
+   - **Cobros**: Todos los practicantes tienen cobro del mes anterior; los activos donde i%5≠0 tienen cobro de este mes
+4. Todas las contraseñas están hasheadas con bcrypt
 
 **Nota**: Los scripts en `backend/sql/` son obsoletos. Usar `npm run crear-db`.
 
 ## Usuarios Demo
 
-Tras ejecutar `npm run crear-db`, se crean 3 usuarios con contraseñas ya hasheadas:
+Tras ejecutar `npm run crear-db`, la base de datos contiene:
 
-| Rol | Email | Contraseña |
-|-----|-------|------------|
-| **Administrador** | admin@atlas.local | atlas2026 |
-| **Entrenador** | entrenador001@atlas.local | atlas2026 |
-| **Practicante** | practicante001@atlas.local | atlas2026 |
+| Rol | Email | Nombre | Contraseña |
+|-----|-------|--------|------------|
+| **Administrador** | admin@atlas.local | Administrador | atlas2026 |
+| **Entrenadores (12)** | entrenador001..012@atlas.local | Prof. + nombre | atlas2026 |
+| **Practicantes (300)** | practicante001..300@atlas.local | nombre + apellido | atlas2026 |
 
-**Nota**: Todos los usuarios tienen la misma contraseña: `atlas2026`
+**Notas**: 
+- Todos los usuarios tienen la misma contraseña: `atlas2026`
+- Puedes ingresar usando el **correo** (ej: `admin@atlas.local`) o el **nombre** (ej: `Administrador`)
+- Cada entrenador tiene 3 turnos de mañana (8-10h, lunes a sábado rotando)
+- Aproximadamente 1 de cada 17 practicantes está inactivo
+- 240 practicantes (80%) tienen la cuota al día; 60 (20%) están morosos
 
 ## Arquitectura
 
