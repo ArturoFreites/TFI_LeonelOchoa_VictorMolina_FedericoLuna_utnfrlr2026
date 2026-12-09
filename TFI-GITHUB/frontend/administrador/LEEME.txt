@@ -1,3 +1,0 @@
-Páginas del administrador.
-
-Alta de personas en una sola pantalla eligiendo el tipo. Caja registra cobros y muestra cobrado y esperado del mes. Fichas cubre practicantes y entrenadores.
