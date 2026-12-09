@@ -16,7 +16,7 @@
 - **Arquitectura:** Refactorizado de monolito a 52 módulos en capas
 - **Script de migración:** Incluido para bases de datos existentes con contraseñas en texto plano
 
-### Funcionalidades Pendientes en PR #3 (5)
+### Funcionalidades Pendientes en PR #3 (7)
 Las siguientes funcionalidades están siendo implementadas en **PR #3** (branch `cursor/visual-identical-pr3-f85d`):
 
 1. **Soltar horarios fijos automáticamente** - Lógica backend que libera horarios cuando el practicante no paga o está inactivo
@@ -24,6 +24,8 @@ Las siguientes funcionalidades están siendo implementadas en **PR #3** (branch 
 3. **Limpieza automática > 7 días** - Job o middleware que elimina consultas y mensajes viejos
 4. **Recuperación de contraseña** - Endpoint + flujo de email
 5. **Paginación de a 10** - Paginación en listados según LEEME original ("ordenadas de a diez")
+6. **Menú admin: quién no pagó** - Endpoint `/api/tablero/admin` o similar para lista de practicantes sin cobro del mes
+7. **Menú admin: clases de hoy** - Endpoint `/api/tablero/admin` para turnos de hoy con practicantes aceptados
 
 **Nota:** Este PR (documentación) no implementa funcionalidades; solo audita y documenta. PR #3 agrega todos los endpoints faltantes.
 
@@ -96,9 +98,9 @@ Las siguientes funcionalidades están siendo implementadas en **PR #3** (branch 
 | 54 | **Consulta dura 7 días y se borra** | LEEME + código limpieza | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Job de limpieza en PR #3 |
 | 55 | **Borrar consulta** | `server.js:3739` POST borrar | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | DELETE `/api/consultas/:id` en PR #3 |
 | **TABLEROS (MENÚS)** |
-| 56 | Menú admin: quién no pagó | `server.js:3330` lista deben | GET `/api/practicantes/sin-cobro-mes` | ✅ IGUAL | practicantesService.listarSinCobroMes() agregado |
+| 56 | Menú admin: quién no pagó | `server.js:3330` lista deben | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Endpoint en desarrollo en PR #3 (tablero admin) |
 | 57 | Menú admin: resultado mes | `server.js:373` | GET `/api/movimientos/resumen` | ✅ IGUAL | movimientosService.getResumenMes (cobrado/esperado/pagado) |
-| 58 | Menú admin: clases de hoy | `server.js:3340` turnos hoy + aceptados | GET `/api/agenda/clases-hoy` | ✅ IGUAL | agendaService.getClasesDeHoy() agregado |
+| 58 | Menú admin: clases de hoy | `server.js:3340` turnos hoy + aceptados | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Endpoint en desarrollo en PR #3 (tablero admin) |
 | 59 | Menú entrenador: clases de hoy | `server.js:391` | GET `/api/agenda?dia=` | ✅ FRONTEND | Backend existe |
 | 60 | Menú entrenador: pedidos pendientes | `server.js:391` | GET `/api/solicitudes` | ✅ FRONTEND | Backend filtra estado='pendiente' |
 | 61 | Menú entrenador: consultas sin respuesta | `server.js:391` | GET `/api/consultas` | ✅ FRONTEND | Backend filtra respuesta IS NULL |
@@ -141,14 +143,14 @@ Las siguientes funcionalidades están siendo implementadas en **PR #3** (branch 
 
 | Estado | Cantidad | % |
 |--------|----------|---|
-| ✅ IGUAL | 61 | 70% |
+| ✅ IGUAL | 59 | 68% |
 | ⚠️ CAMBIADO (mejora/equivalente) | 8 | 9% |
-| ⚠️ PENDIENTE PR #3 | 5 | 6% |
+| ⚠️ PENDIENTE PR #3 | 7 | 8% |
 | **TOTAL VERIFICADO** | **74** | **85%** |
 
 **Nota:** Se auditaron las funcionalidades principales contra el sistema original. Las 5 pendientes están en desarrollo en PR #3.
 
-### Funcionalidades ✅ IGUAL (61)
+### Funcionalidades ✅ IGUAL (59)
 Todas las funcionalidadesprincipales del sistema original están implementadas en el nuevo backend con la misma lógica:
 - Autenticación completa (login con nombre/correo, logout, sesiones)
 - Gestión de usuarios (3 roles, validación correo único)
@@ -173,7 +175,7 @@ Todas las funcionalidadesprincipales del sistema original están implementadas e
 - Rate limiting en login (nuevo)
 - SQL consolidado en crear_base.sql + seed.js
 
-### Funcionalidades ⚠️ PENDIENTE PR #3 (5)
+### Funcionalidades ⚠️ PENDIENTE PR #3 (7)
 
 #### 1. **Soltar horarios fijos automáticamente**
 **Original:** `server.js:3174` función `soltarHorariosFijos()`
@@ -197,6 +199,14 @@ Todas las funcionalidadesprincipales del sistema original están implementadas e
 #### 5. **Paginación de a 10**
 **Original:** LEEME "ordenadas de a diez"
 **Estado:** ⚠️ **En desarrollo en PR #3** - Paginación en listados
+
+#### 6. **Menú admin: quién no pagó**
+**Original:** `server.js:3330` lista de practicantes que deben cuota
+**Estado:** ⚠️ **En desarrollo en PR #3** - Endpoint tablero admin
+
+#### 7. **Menú admin: clases de hoy**
+**Original:** `server.js:3340` turnos de hoy con practicantes aceptados
+**Estado:** ⚠️ **En desarrollo en PR #3** - Endpoint tablero admin
 
 ---
 

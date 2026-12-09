@@ -179,7 +179,6 @@ TFI-GITHUB/
 ### Usuarios (Administrador)
 - `POST /api/usuarios` - Crear usuario (admin/entrenador/practicante)
 - `GET /api/practicantes` - Listar practicantes
-- `GET /api/practicantes/sin-cobro-mes` - Practicantes que deben la cuota
 - `PUT /api/practicantes/:id/estado` - Cambiar estado (activo/inactivo)
 
 ### Movimientos/Caja (Administrador)
@@ -203,7 +202,6 @@ TFI-GITHUB/
 ### Agenda (Entrenador)
 - `POST /api/agenda` - Crear turnos (día, horas[], cupo, tipo)
 - `POST /api/agenda/eliminar` - Eliminar turnos (día, horas[])
-- `GET /api/agenda/clases-hoy` - Clases de hoy con practicantes aceptados
 
 ### Solicitudes de Horarios
 - `POST /api/solicitudes` - Solicitar horario (Practicante)

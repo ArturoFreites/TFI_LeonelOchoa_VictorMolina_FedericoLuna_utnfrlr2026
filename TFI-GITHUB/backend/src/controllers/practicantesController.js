@@ -52,21 +52,8 @@ async function updateEstado(req, res, next) {
   }
 }
 
-/**
- * Lista practicantes sin cobro en el mes actual (para tablero admin)
- */
-async function listarSinCobroMes(req, res, next) {
-  try {
-    const practicantes = await practicantesService.listarSinCobroMes();
-    res.json(practicantes);
-  } catch (error) {
-    next(error);
-  }
-}
-
 module.exports = {
   list,
   getOne,
   updateEstado,
-  listarSinCobroMes,
 };

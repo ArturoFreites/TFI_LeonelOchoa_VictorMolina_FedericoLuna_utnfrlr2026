@@ -75,33 +75,6 @@ async function getPracticantesByEntrenador(idEntrenador) {
   return await practicantesRepository.getPracticantesByEntrenador(idEntrenador);
 }
 
-/**
- * Lista practicantes sin cobro > 0 en el mes actual (deben la cuota)
- */
-async function listarSinCobroMes() {
-  const practicantes = await practicantesRepository.listarPracticantes();
-  const periodo = periodoMes(mesDeHoy());
-  if (!periodo) return [];
-  
-  const sinCobro = [];
-  
-  for (const p of practicantes) {
-    const tieneCobro = await movimientosRepository.tieneCobro(
-      p.id_practicante,
-      periodo.inicio,
-      periodo.fin
-    );
-    if (!tieneCobro) {
-      sinCobro.push({
-        nombre: p.nombre,
-        estado: p.estado
-      });
-    }
-  }
-  
-  return sinCobro;
-}
-
 module.exports = {
   actualizarCuotaAlDia,
   puedeReservar,
@@ -109,5 +82,4 @@ module.exports = {
   getPracticante,
   cambiarEstado,
   getPracticantesByEntrenador,
-  listarSinCobroMes,
 };

@@ -36,17 +36,4 @@ async function remove(req, res, next) {
   }
 }
 
-/**
- * GET /api/agenda/clases-hoy
- * Obtiene todos los turnos de hoy con sus practicantes aceptados (para tablero admin)
- */
-async function clasesHoy(req, res, next) {
-  try {
-    const clases = await agendaService.getClasesDeHoy();
-    res.json({ clases });
-  } catch (error) {
-    next(error);
-  }
-}
-
-module.exports = { create, list, remove, clasesHoy };
+module.exports = { create, list, remove };
