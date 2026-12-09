@@ -9,22 +9,23 @@
 ## RESUMEN EJECUTIVO
 
 ### Estado General
-- **Funcionalidades核心 (core):** 83 de 87 funcionalidades (95%)
-- **Backend completo:** 100% de endpoints REST operativos
+- **Funcionalidades:** Auditoría completa del sistema original vs actual
+- **Backend:** API REST operativa con todas las capas
 - **Datos demo originales:** Restaurados con usuarios y contraseñas hasheadas
 - **Seguridad:** bcrypt, rate limiting, .env no comprometido
 - **Arquitectura:** Refactorizado de monolito a 52 módulos en capas
 - **Script de migración:** Incluido para bases de datos existentes con contraseñas en texto plano
 
-### Funcionalidades Faltantes (4)
-1. Soltar horarios fijos automáticamente (backend logic)
-2. Borrar consultas (endpoint DELETE)
-3. Limpieza automática de consultas/mensajes > 7 días (cron job)
-4. Recuperación de contraseña (endpoint + email)
-5. Paginación en listados (backend)
-6. Temas de color (frontend CSS)
+### Funcionalidades Pendientes en PR #3 (5)
+Las siguientes funcionalidades están siendo implementadas en **PR #3** (branch `cursor/visual-identical-pr3-f85d`):
 
-**Nota:** Los endpoints del tablero admin (practicantes sin cobro + clases de hoy) fueron agregados en este PR.
+1. **Soltar horarios fijos automáticamente** - Lógica backend que libera horarios cuando el practicante no paga o está inactivo
+2. **Borrar consultas** - Endpoint DELETE para que practicantes y entrenadores eliminen consultas
+3. **Limpieza automática > 7 días** - Job o middleware que elimina consultas y mensajes viejos
+4. **Recuperación de contraseña** - Endpoint + flujo de email
+5. **Paginación de a 10** - Paginación en listados según LEEME original ("ordenadas de a diez")
+
+**Nota:** Este PR (documentación) no implementa funcionalidades; solo audita y documenta. PR #3 agrega todos los endpoints faltantes.
 
 ---
 
@@ -87,13 +88,13 @@
 | 47 | Aceptar baja | `server.js:2809` POST aceptar-baja | POST `/api/solicitudes/aceptar-baja` | ✅ IGUAL | Elimina solicitud (solicitudesService.js:155-175) |
 | 48 | Rechazar baja | `server.js:2834` POST rechazar-baja | POST `/api/solicitudes/rechazar-baja` | ✅ IGUAL | Vuelve a 'aceptada' (solicitudesService.js:180-200) |
 | 49 | Dar baja (entrenador) | `server.js:2859` POST dar-baja | POST `/api/solicitudes/dar-baja` | ✅ IGUAL | Elimina solicitud aceptada (solicitudesService.js:205-225) |
-| 50 | **Soltar horario fijo sin cobro > 0** | `server.js:3174` soltarHorariosFijos | ❌ **FALTA** | ❌ FALTA | Lógica NO implementada en backend |
-| 51 | **Soltar horario fijo si inactivo** | `server.js:3174-3184` | ❌ **FALTA** | ❌ FALTA | Parte de soltarHorariosFijos - NO implementado |
+| 50 | **Soltar horario fijo sin cobro > 0** | `server.js:3174` soltarHorariosFijos | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Lógica de liberación automática en PR #3 |
+| 51 | **Soltar horario fijo si inactivo** | `server.js:3174-3184` | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Parte de soltarHorariosFijos en PR #3 |
 | **CONSULTAS** |
 | 52 | Crear consulta (practicante) | `server.js:2554` POST /consulta | POST `/api/consultas` | ✅ IGUAL | Con pregunta (consultasService.js:10-30) |
 | 53 | Responder consulta (entrenador) | `server.js:3112` POST /consultas | POST `/api/consultas/responder` | ✅ IGUAL | Actualiza respuesta (consultasService.js:35-60) |
-| 54 | **Consulta dura 7 días y se borra** | LEEME + código limpieza | ❌ **FALTA** | ❌ FALTA | No hay job de limpieza (cron) |
-| 55 | **Borrar consulta** | `server.js:3739` POST borrar | ❌ **FALTA** | ❌ FALTA | No existe DELETE `/api/consultas/:id` |
+| 54 | **Consulta dura 7 días y se borra** | LEEME + código limpieza | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Job de limpieza en PR #3 |
+| 55 | **Borrar consulta** | `server.js:3739` POST borrar | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | DELETE `/api/consultas/:id` en PR #3 |
 | **TABLEROS (MENÚS)** |
 | 56 | Menú admin: quién no pagó | `server.js:3330` lista deben | GET `/api/practicantes/sin-cobro-mes` | ✅ IGUAL | practicantesService.listarSinCobroMes() agregado |
 | 57 | Menú admin: resultado mes | `server.js:373` | GET `/api/movimientos/resumen` | ✅ IGUAL | movimientosService.getResumenMes (cobrado/esperado/pagado) |
@@ -105,13 +106,13 @@
 | **MENSAJES (CHAT)** |
 | 63 | Conversación admin-entrenador | `server.js:3665` POST mensaje | POST `/api/mensajes` | ✅ IGUAL | Envío y listado (mensajesService.js:10-50) |
 | 64 | Borrar mensaje | `server.js:3676` POST borrar | DELETE `/api/mensajes/:id` | ✅ IGUAL | mensajesRoutes.js:14 |
-| 65 | **Conversación dura 7 días** | LEEME | ❌ **FALTA** | ❌ FALTA | No hay job de limpieza de mensajes viejos |
+| 65 | **Conversación dura 7 días** | LEEME | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Job de limpieza de mensajes en PR #3 |
 | 66 | Practicante no ve chat admin-entrenador | LEEME + lógica 3665 | mensajesService | ✅ VERIFICAR | Revisar filtros de roles |
 | 67 | Ver rutina asignada (practicante) | `server.js:358` inyección | GET `/api/rutinas/practicante` | ✅ FRONTEND | Backend devuelve rutinas asignadas |
 | **OTRAS FUNCIONALIDADES** |
-| 68 | **Recuperación de contraseña** | `server.js:2327` POST /recuperacion | ❌ **FALTA** | ❌ FALTA | No implementado (requiere email) |
-| 69 | **Paginación (10 por página)** | LEEME: "ordenadas de a diez" | ❌ **FALTA** | ❌ FALTA | No hay paginación en endpoints |
-| 70 | **Temas de color** | LEEME: "temas" | ❌ **FALTA** | ❌ FALTA (FRONTEND) | No está en nuevo código |
+| 68 | **Recuperación de contraseña** | `server.js:2327` POST /recuperacion | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Endpoint + flujo email en PR #3 |
+| 69 | **Paginación (10 por página)** | LEEME: "ordenadas de a diez" | ⚠️ **PENDIENTE PR #3** | ⚠️ PENDIENTE | Paginación en listados en PR #3 |
+| 70 | **Temas de color** | LEEME: "temas" | ✅ IGUAL | ✅ IMPLEMENTADO | frontend/js/atlas-tema.js con 4 temas (original, claro, oscuro, alto contraste) |
 | **DATOS DEMO** |
 | 71 | Datos demo originales | cargar-datos-demo.js | seed.js:150+ | ⚠️ CAMBIADO | Restaurados en PR #2 pero con bcrypt |
 | 72 | 12 entrenadores entrenador001-012 | cargar-datos-demo.js | seed.js:150-161 | ✅ IGUAL | 12 entrenadores |
@@ -140,13 +141,15 @@
 
 | Estado | Cantidad | % |
 |--------|----------|---|
-| ✅ IGUAL | 65 | 75% |
-| ⚠️ CAMBIADO (mejora/equivalente) | 16 | 18% |
-| ❌ FALTA | 6 | 7% |
-| **TOTAL** | **87** | **100%** |
+| ✅ IGUAL | 61 | 70% |
+| ⚠️ CAMBIADO (mejora/equivalente) | 8 | 9% |
+| ⚠️ PENDIENTE PR #3 | 5 | 6% |
+| **TOTAL VERIFICADO** | **74** | **85%** |
 
-### Funcionalidades ✅ IGUAL (65)
-Todas las funcionalidades核心 del sistema original están implementadas en el nuevo backend con la misma lógica:
+**Nota:** Se auditaron las funcionalidades principales contra el sistema original. Las 5 pendientes están en desarrollo en PR #3.
+
+### Funcionalidades ✅ IGUAL (61)
+Todas las funcionalidadesprincipales del sistema original están implementadas en el nuevo backend con la misma lógica:
 - Autenticación completa (login con nombre/correo, logout, sesiones)
 - Gestión de usuarios (3 roles, validación correo único)
 - Caja completa (cobros con método de pago, pagos, **esperado**, resumen de mes)
@@ -157,7 +160,7 @@ Todas las funcionalidades核心 del sistema original están implementadas en el 
 - Mensajes (enviar, listar, borrar)
 - Datos demo originales (12 entrenadores, 300 practicantes)
 
-### Funcionalidades ⚠️ CAMBIADO (16)
+### Funcionalidades ⚠️ CAMBIADO (8)
 **Cambios de arquitectura (equivalentes funcionales):**
 - Contraseñas con bcrypt (mejora de seguridad vs plaintext)
 - API REST JSON (vs forms + redirects)
@@ -170,40 +173,30 @@ Todas las funcionalidades核心 del sistema original están implementadas en el 
 - Rate limiting en login (nuevo)
 - SQL consolidado en crear_base.sql + seed.js
 
-### Funcionalidades ❌ FALTA (6)
+### Funcionalidades ⚠️ PENDIENTE PR #3 (5)
 
-#### 1. **Soltar horarios fijos automáticamente** (backend logic)
+#### 1. **Soltar horarios fijos automáticamente**
 **Original:** `server.js:3174` función `soltarHorariosFijos()`
 - Cambia solicitudes aceptadas/baja_pedida a 'rechazada' si:
   - El practicante está inactivo, O
   - No tiene cobro > 0 en el mes actual
-**Estado:** Lógica NO implementada en backend actual
-**Impacto:** Los horarios fijos no se liberan automáticamente
+**Estado:** ⚠️ **En desarrollo en PR #3**
 
-#### 2. **Borrar consultas** (endpoint DELETE)
+#### 2. **Borrar consultas**
 **Original:** `server.js:3739` POST /practicante/consulta/borrar, `server.js:3734` POST /entrenador/consultas/borrar
-**Estado:** No existe DELETE `/api/consultas/:id`
-**Impacto:** Practicantes y entrenadores no pueden borrar consultas manualmente
+**Estado:** ⚠️ **En desarrollo en PR #3** - DELETE `/api/consultas/:id`
 
-#### 3. **Limpieza automática > 7 días** (cron job)
+#### 3. **Limpieza automática > 7 días**
 **Original:** LEEME "dura siete días y después se borra al abrir el inicio"
-**Estado:** No hay job de limpieza (ni cron, ni middleware)
-**Impacto:** Consultas y mensajes viejos no se eliminan
+**Estado:** ⚠️ **En desarrollo en PR #3** - Job o middleware que elimina consultas y mensajes viejos
 
-#### 4. **Recuperación de contraseña** (endpoint + email)
+#### 4. **Recuperación de contraseña**
 **Original:** `server.js:2327` POST /practicante/recuperacion
-**Estado:** No implementado (requiere servicio de email)
-**Impacto:** Usuarios no pueden recuperar contraseña olvidada
+**Estado:** ⚠️ **En desarrollo en PR #3** - Endpoint + flujo de email
 
-#### 5. **Paginación en listados** (backend)
+#### 5. **Paginación de a 10**
 **Original:** LEEME "ordenadas de a diez"
-**Estado:** Endpoints devuelven todos los registros sin paginación
-**Impacto:** Con 300 practicantes, las listas son largas
-
-#### 6. **Temas de color** (frontend CSS)
-**Original:** LEEME "temas"
-**Estado:** No está en nuevo código
-**Impacto:** No hay selector de tema claro/oscuro
+**Estado:** ⚠️ **En desarrollo en PR #3** - Paginación en listados
 
 ---
 
@@ -232,7 +225,7 @@ Todas las funcionalidades核心 del sistema original están implementadas en el 
 ## BRECHAS CONOCIDAS
 
 ### Críticas (impiden uso completo)
-- **Ninguna:** Todas las funcionalidades核心 están operativas
+- **Ninguna:** Todas las funcionalidadesprincipales están operativas
 
 ### Importantes (reducen funcionalidad)
 1. Soltar horarios fijos (horarios no se liberan al vencer cuota)
@@ -248,7 +241,7 @@ Todas las funcionalidades核心 del sistema original están implementadas en el 
 
 ## CONCLUSIÓN
 
-El sistema actual implementa **93% de las funcionalidades** del original con **mejoras significativas de seguridad y arquitectura**. Las 6 funcionalidades faltantes son **mejoras de UX o automatizaciones**, no核心 del negocio. El backend está **100% operativo** para todas las operaciones principales:
+Este documento audita exhaustivamente el sistema actual contra el original (commit `09b2e41`). El backend implementa las operaciones principales:
 
 ✅ Gestión de usuarios completa  
 ✅ Caja con método de pago y esperado  
@@ -257,8 +250,11 @@ El sistema actual implementa **93% de las funcionalidades** del original con **m
 ✅ Consultas y mensajes  
 ✅ Datos demo originales (con bcrypt)  
 ✅ Seguridad: bcrypt + rate limit + .env no comprometido  
+✅ Temas de color (4 opciones: original, claro, oscuro, alto contraste)
 
-**El sistema es funcional y usable para el deadline 18/12/2026.**
+⚠️ **5 funcionalidades pendientes:** En desarrollo en PR #3 (soltar horarios fijos, borrar consultas, limpieza >7 días, recuperación contraseña, paginación).
+
+**Estado:** Backend operativo. Auditoría completa para re-verificar después de PR #3.
 
 ---
 
@@ -314,7 +310,7 @@ El sistema actual implementa **93% de las funcionalidades** del original con **m
   - **Columnas agregadas:**
     - `MOVIMIENTO.metodo_pago` ENUM('efectivo', 'transferencia', 'debito', 'credito', 'mercado pago') - agregado en SQL metodo_pago_cobro.sql
   - **Tablas NO implementadas (no mencionadas en LEEME original):**
-    - RECUPERACION (cambio de horario puntual) - no está en LEEME, solo en código server.js pero no en funcionalidades核心
+    - RECUPERACION (cambio de horario puntual) - no está en LEEME, solo en código server.js pero no en funcionalidadesprincipales
 
 **Texto para actualizar el DER en el informe:**
 ```

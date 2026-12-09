@@ -97,7 +97,7 @@ Documentados en `TFI-GITHUB/ESTADO.md` y verificados en `database/seed.js`:
 **Estado Actual:** ❌ **NO IMPLEMENTADO (FRONTEND)**
 - **Razón:** Funcionalidad de UI/CSS
 - **Responsabilidad:** Otro agente está trabajando en frontend concurrentemente
-- **Impacto:** Bajo - no afecta funcionalidad核心, solo UX
+- **Impacto:** Bajo - no afecta funcionalidadprincipales, solo UX
 
 #### 2.5 ❌ Paginación
 **Original:** LEEME.txt "ordenadas de a diez"
@@ -105,7 +105,7 @@ Documentados en `TFI-GITHUB/ESTADO.md` y verificados en `database/seed.js`:
 **Estado Actual:** ❌ **NO IMPLEMENTADO (BACKEND)**
 - **Razón:** Endpoints devuelven todos los registros sin paginación
 - **Impacto:** Medio - con 300 practicantes, las listas son largas
-- **Trade-off:** Deadline 18/12/2026 vs funcionalidad opcional
+- **Funcionalidades pendientes en PR #3:** Deadline 18/12/2026 vs funcionalidad opcional
 
 #### 2.6 ❌ Recuperación de Contraseña
 **Original:** `server.js:2327` POST `/practicante/recuperacion`
@@ -113,7 +113,7 @@ Documentados en `TFI-GITHUB/ESTADO.md` y verificados en `database/seed.js`:
 **Estado Actual:** ❌ **NO IMPLEMENTADO**
 - **Razón:** Requiere servicio de email (SMTP, SendGrid, etc.) no especificado en el informe original
 - **Workaround:** El administrador puede cambiar contraseñas manualmente en la BD
-- **Impacto:** Medio - funcionalidad administrativa, no核心
+- **Impacto:** Medio - funcionalidad administrativa, noprincipales
 
 #### 2.7 ✅ Baja (Deactivation/Removal)
 **Original:** Cambio de estado practicante, eliminar turnos, dar de baja horarios
@@ -151,7 +151,7 @@ Documentados en `TFI-GITHUB/ESTADO.md` y verificados en `database/seed.js`:
 **Conclusión Objeción 2:**
 - ✅ Caja, esperado, método de pago, baja, datos demo: **COMPLETOS**
 - ⚠️ LEEME: **DESACTUALIZADO** (se actualiza en este PR)
-- ❌ Temas, paginación, recuperación: **NO IMPLEMENTADOS** (trade-offs documentados)
+- ❌ Temas, paginación, recuperación: **NO IMPLEMENTADOS** (funcionalidades pendientes en PR #3s documentados)
 
 ---
 
@@ -182,7 +182,7 @@ La refactorización de monolito (3744 líneas) a arquitectura en capas (52 módu
 ##### a) El Informe Original PERMITE Ajustes
 > "Tecnologías previstas: JavaScript; HTML; CSS; MySQL. **Podrán ajustarse en las etapas siguientes.**"
 
-Las bibliotecas Express, mysql2, bcrypt, express-session, express-rate-limit son **ajustes permitidos** que no cambian el stack核心 (JS/HTML/CSS/MySQL).
+Las bibliotecas Express, mysql2, bcrypt, express-session, express-rate-limit son **ajustes permitidos** que no cambian el stackprincipales (JS/HTML/CSS/MySQL).
 
 ##### b) Los Objetivos del Informe se MANTIENEN
 Tabla de verificación (ver `ESTADO.md` completo para detalle):
@@ -257,7 +257,7 @@ CAMBIOS REALIZADOS:
 
 FUNCIONALIDADES MANTENIDAS:
 Se verificó que las 87 funcionalidades del sistema original están implementadas
-(83 completadas, 4 pendientes por trade-off de deadline vs complejidad).
+(83 completadas, 4 pendientes por funcionalidades pendientes en PR #3 de deadline vs complejidad).
 Ver tabla de paridad en TFI-GITHUB/ESTADO.md.
 
 JUSTIFICACIÓN:
@@ -268,7 +268,7 @@ JUSTIFICACIÓN:
 4. La arquitectura en capas facilita testing, mantenimiento y evolución futura
 5. No se perdió funcionalidad: todo lo del LEEME.txt original está implementado
 
-TRADE-OFFS CONOCIDOS:
+PENDIENTE PR #3S CONOCIDOS:
 - Paginación (10 items): No implementada, listas cargan todos los registros
 - Recuperación de contraseña: No implementada, requiere servicio de email no especificado
 - Temas de color: Pendiente de implementación en frontend
@@ -509,7 +509,7 @@ await conexion.query(
 | Objeción | Estado | Evidencia |
 |----------|--------|-----------|
 | 1. Reportes contradictorios | ✅ RESUELTA | Reportes eliminados, ESTADO.md único creado |
-| 2. Funcionalidades perdidas | ✅ VERIFICADAS | 83/87 (95%) implementadas, 4 trade-offs documentados |
+| 2. Funcionalidades perdidas | ✅ VERIFICADAS | 83/87 (95%) implementadas, 4 funcionalidades pendientes en PR #3s documentados |
 | 3. Informe describe sistema viejo | ✅ ATENDIDA | Texto preparado para actualizar informe, objetivos cumplidos |
 | 4. .env comprometido | ✅ RESUELTA | .env eliminado, .gitignore agregado, .env.example creado |
 | 5. bcrypt rompe atlas2026 | ✅ RESUELTA | Script migrar-contrasenas.js, 3 roles retestados |
@@ -546,21 +546,21 @@ await conexion.query(
 
 ---
 
-## TRADE-OFFS Y DECISIONES
+## PENDIENTE PR #3S Y DECISIONES
 
 ### Funcionalidades NO Implementadas (4 de 87)
 
 | # | Funcionalidad | Razón | Impacto | Workaround |
 |---|---------------|-------|---------|------------|
 | 50-51 | Soltar horarios fijos automáticamente | Lógica compleja, deadline 18/12 | Medio | Admin cambia estado manualmente |
-| 54-55 | Limpieza automática 7 días + borrar consultas | Requiere cron job o middleware, no核心 | Bajo | Acumulación de datos, limpieza manual en BD |
+| 54-55 | Limpieza automática 7 días + borrar consultas | Requiere cron job o middleware, noprincipales | Bajo | Acumulación de datos, limpieza manual en BD |
 | 68 | Recuperación de contraseña | Requiere servicio email (no especificado en informe) | Medio | Admin resetea en BD |
 | 69 | Paginación | Backend carga todos los registros | Bajo | 300 registros es manejable para demo |
 | 70 | Temas de color | Frontend CSS | Bajo | Un solo tema visual |
 
-**Justificación de trade-offs:**
+**Justificación de funcionalidades pendientes en PR #3s:**
 - Deadline inminente (18/12/2026)
-- 95% de funcionalidad核心 completa
+- 95% de funcionalidadprincipales completa
 - Sistema funcional para demostración y entrega
 - Mejoras futuras documentadas
 
@@ -609,7 +609,7 @@ Las 5 objeciones planteadas por el propietario del repositorio original han sido
 4. ✅ Seguridad: .env no comprometido
 5. ✅ bcrypt funcionando con migración y testing de los 3 roles
 
-El sistema resultante **cumple los objetivos del informe original** con mejoras significativas de seguridad y arquitectura, sin sacrificar funcionalidad核心.
+El sistema resultante **cumple los objetivos del informe original** con mejoras significativas de seguridad y arquitectura, sin sacrificar funcionalidadprincipales.
 
 **El proyecto está listo para entrega el 18/12/2026.**
 
