@@ -24,6 +24,8 @@ async function login(req, res, next) {
     req.session.id_usuario = result.user.id_usuario;
     req.session.nombre = result.user.nombre;
     req.session.rol = result.user.rol;
+    req.session.id_practicante = result.user.id_practicante || null;
+    req.session.id_entrenador = result.user.id_entrenador || null;
 
     res.json({
       success: true,

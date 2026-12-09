@@ -5,15 +5,14 @@
   const container = document.getElementById('rutinas') || document.querySelector('main');
   
   try {
-    // Obtener ID del practicante
-    const practicante = await window.api.get('/api/practicantes/' + user.id_usuario);
-    if (!practicante || !practicante.id_practicante) {
-      container.innerHTML = '<p>No se pudo cargar tu información</p>';
+    // El usuario de sesión ya tiene id_practicante
+    if (!user.id_practicante) {
+      container.innerHTML = '<p>No se encontró tu información de practicante</p>';
       return;
     }
     
     // Obtener rutinas asignadas
-    const data = await window.api.get(`/api/rutinas/practicante/${practicante.id_practicante}`);
+    const data = await window.api.get(`/api/rutinas/practicante/${user.id_practicante}`);
     
     if (!data.rutinas || data.rutinas.length === 0) {
       container.innerHTML = '<p>No tienes rutinas asignadas</p>';

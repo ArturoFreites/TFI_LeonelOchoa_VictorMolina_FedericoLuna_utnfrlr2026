@@ -47,6 +47,8 @@ async function login(credential, password) {
       nombre: user.nombre,
       correo: user.correo,
       rol: user.rol,
+      id_practicante: user.id_practicante || null,
+      id_entrenador: user.id_entrenador || null,
     },
   };
 }
