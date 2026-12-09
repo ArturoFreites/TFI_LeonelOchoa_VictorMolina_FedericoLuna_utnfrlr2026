@@ -8,18 +8,17 @@ const practicantesRepository = require('../repositories/practicantesRepository')
 /**
  * Crea una rutina
  */
-async function crearRutina(idUsuario, nombre, alimentacion, descanso) {
+async function crearRutina(idEntrenador, nombre, alimentacion, descanso) {
   if (!nombre || nombre.length > 80) {
     throw new Error('El nombre es obligatorio y no puede superar 80 caracteres');
   }
 
-  const entrenador = await entrenadoresRepository.getEntrenadorByUsuarioId(idUsuario);
-  if (!entrenador) {
+  if (!idEntrenador) {
     throw new Error('Esta sesión no tiene entrenador');
   }
 
   const idRutina = await rutinasRepository.createRutina(
-    entrenador.id_entrenador,
+    idEntrenador,
     nombre.trim(),
     (alimentacion || '').trim(),
     (descanso || '').trim()
@@ -30,12 +29,11 @@ async function crearRutina(idUsuario, nombre, alimentacion, descanso) {
 /**
  * Lista rutinas del entrenador
  */
-async function listarRutinas(idUsuario) {
-  const entrenador = await entrenadoresRepository.getEntrenadorByUsuarioId(idUsuario);
-  if (!entrenador) {
+async function listarRutinas(idEntrenador) {
+  if (!idEntrenador) {
     throw new Error('Esta sesión no tiene entrenador');
   }
-  return await rutinasRepository.getRutinasByEntrenador(entrenador.id_entrenador);
+  return await rutinasRepository.getRutinasByEntrenador(idEntrenador);
 }
 
 /**
@@ -134,12 +132,11 @@ async function asignarRutina(idRutina, idPracticante) {
 /**
  * Lista asignaciones del entrenador
  */
-async function listarAsignaciones(idUsuario) {
-  const entrenador = await entrenadoresRepository.getEntrenadorByUsuarioId(idUsuario);
-  if (!entrenador) {
+async function listarAsignaciones(idEntrenador) {
+  if (!idEntrenador) {
     throw new Error('Esta sesión no tiene entrenador');
   }
-  return await rutinasRepository.getAsignacionesByEntrenador(entrenador.id_entrenador);
+  return await rutinasRepository.getAsignacionesByEntrenador(idEntrenador);
 }
 
 /**

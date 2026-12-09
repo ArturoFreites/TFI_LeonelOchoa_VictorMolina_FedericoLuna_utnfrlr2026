@@ -3,7 +3,8 @@ const rutinasService = require('../services/rutinasService');
 async function create(req, res, next) {
   try {
     const { nombre, alimentacion, descanso } = req.body;
-    const result = await rutinasService.crearRutina(req.session.id_usuario, nombre, alimentacion, descanso);
+    const idEntrenador = req.session.id_entrenador;
+    const result = await rutinasService.crearRutina(idEntrenador, nombre, alimentacion, descanso);
     res.status(201).json(result);
   } catch (error) {
     if (error.message.includes('obligatorio') || error.message.includes('no tiene entrenador')) {
@@ -15,7 +16,8 @@ async function create(req, res, next) {
 
 async function list(req, res, next) {
   try {
-    const rutinas = await rutinasService.listarRutinas(req.session.id_usuario);
+    const idEntrenador = req.session.id_entrenador;
+    const rutinas = await rutinasService.listarRutinas(idEntrenador);
     res.json({ rutinas });
   } catch (error) {
     next(error);
@@ -99,7 +101,8 @@ async function assignRutina(req, res, next) {
 
 async function listAsignaciones(req, res, next) {
   try {
-    const asignaciones = await rutinasService.listarAsignaciones(req.session.id_usuario);
+    const idEntrenador = req.session.id_entrenador;
+    const asignaciones = await rutinasService.listarAsignaciones(idEntrenador);
     res.json({ asignaciones });
   } catch (error) {
     next(error);

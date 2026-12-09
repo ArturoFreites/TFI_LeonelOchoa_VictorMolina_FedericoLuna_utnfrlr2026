@@ -3,7 +3,8 @@ const ejerciciosService = require('../services/ejerciciosService');
 async function create(req, res, next) {
   try {
     const { nombre, detalle } = req.body;
-    const result = await ejerciciosService.crearEjercicio(req.session.id_usuario, nombre, detalle);
+    const idEntrenador = req.session.id_entrenador;
+    const result = await ejerciciosService.crearEjercicio(idEntrenador, nombre, detalle);
     res.status(201).json(result);
   } catch (error) {
     if (error.message.includes('obligatorio') || error.message.includes('no tiene entrenador')) {
@@ -15,7 +16,8 @@ async function create(req, res, next) {
 
 async function list(req, res, next) {
   try {
-    const ejercicios = await ejerciciosService.listarEjercicios(req.session.id_usuario);
+    const idEntrenador = req.session.id_entrenador;
+    const ejercicios = await ejerciciosService.listarEjercicios(idEntrenador);
     res.json({ ejercicios });
   } catch (error) {
     next(error);

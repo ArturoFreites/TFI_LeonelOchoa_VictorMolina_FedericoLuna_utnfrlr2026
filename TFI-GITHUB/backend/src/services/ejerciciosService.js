@@ -7,7 +7,7 @@ const entrenadoresRepository = require('../repositories/entrenadoresRepository')
 /**
  * Crea un ejercicio
  */
-async function crearEjercicio(idUsuario, nombre, detalle) {
+async function crearEjercicio(idEntrenador, nombre, detalle) {
   if (!nombre || nombre.length > 80) {
     throw new Error('El nombre es obligatorio y no puede superar 80 caracteres');
   }
@@ -15,13 +15,12 @@ async function crearEjercicio(idUsuario, nombre, detalle) {
     throw new Error('El detalle es obligatorio y no puede superar 255 caracteres');
   }
 
-  const entrenador = await entrenadoresRepository.getEntrenadorByUsuarioId(idUsuario);
-  if (!entrenador) {
+  if (!idEntrenador) {
     throw new Error('Esta sesión no tiene entrenador');
   }
 
   const idEjercicio = await ejerciciosRepository.createEjercicio(
-    entrenador.id_entrenador,
+    idEntrenador,
     nombre.trim(),
     detalle.trim()
   );
@@ -31,12 +30,11 @@ async function crearEjercicio(idUsuario, nombre, detalle) {
 /**
  * Lista ejercicios del entrenador (incluye comunes)
  */
-async function listarEjercicios(idUsuario) {
-  const entrenador = await entrenadoresRepository.getEntrenadorByUsuarioId(idUsuario);
-  if (!entrenador) {
+async function listarEjercicios(idEntrenador) {
+  if (!idEntrenador) {
     throw new Error('Esta sesión no tiene entrenador');
   }
-  return await ejerciciosRepository.getEjerciciosByEntrenador(entrenador.id_entrenador);
+  return await ejerciciosRepository.getEjerciciosByEntrenador(idEntrenador);
 }
 
 module.exports = {
