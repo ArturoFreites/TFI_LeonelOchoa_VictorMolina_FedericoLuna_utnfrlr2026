@@ -3,17 +3,19 @@ const practicantesRepository = require('../repositories/practicantesRepository')
 
 async function create(req, res, next) {
   try {
-    const { id_turno } = req.body;
+    const { id_turno, turnos } = req.body;
     // Obtener id_practicante desde la sesión
     const practicante = await practicantesRepository.getPracticanteByUsuarioId(req.session.id_usuario);
     if (!practicante) {
       return res.status(400).json({ error: 'Esta sesión no tiene practicante' });
     }
 
-    const result = await solicitudesService.solicitarHorario(practicante.id_practicante, Number(id_turno));
+    // Manejar tanto un solo turno como múltiples
+    const idsTurnos = turnos ? (Array.isArray(turnos) ? turnos : [turnos]) : [id_turno];
+    const result = await solicitudesService.solicitarHorarios(practicante.id_practicante, idsTurnos.map(Number));
     res.status(201).json(result);
   } catch (error) {
-    if (error.message.includes('válido') || error.message.includes('tenés') || error.message.includes('cuota') || error.message.includes('inactiv')) {
+    if (error.message.includes('válido') || error.message.includes('tenés') || error.message.includes('cuota') || error.message.includes('inactiv') || error.message.includes('Elegí')) {
       return res.status(400).json({ error: error.message });
     }
     next(error);
@@ -120,6 +122,20 @@ async function darBaja(req, res, next) {
   }
 }
 
+async function getTurnosDisponibles(req, res, next) {
+  try {
+    const practicante = await practicantesRepository.getPracticanteByUsuarioId(req.session.id_usuario);
+    if (!practicante) {
+      return res.status(400).json({ error: 'Esta sesión no tiene practicante' });
+    }
+
+    const turnos = await solicitudesService.getTurnosDisponiblesPracticante(practicante.id_practicante, req.session.id_usuario);
+    res.json({ turnos });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   create,
   listEntrenador,
@@ -130,4 +146,5 @@ module.exports = {
   aceptarBaja,
   rechazarBaja,
   darBaja,
+  getTurnosDisponibles,
 };

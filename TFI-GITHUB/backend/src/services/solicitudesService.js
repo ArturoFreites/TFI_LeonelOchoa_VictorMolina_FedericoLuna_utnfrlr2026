@@ -34,6 +34,76 @@ async function solicitarHorario(idPracticante, idTurno) {
 }
 
 /**
+ * Crea múltiples solicitudes de horario (practicante)
+ */
+async function solicitarHorarios(idPracticante, idsTurnos) {
+  if (!Array.isArray(idsTurnos) || idsTurnos.length === 0) {
+    throw new Error('Elegí al menos un horario');
+  }
+
+  // Verificar que el practicante pueda reservar
+  const puede = await practicantesService.puedeReservar(idPracticante);
+  if (!puede.puede) {
+    throw new Error(puede.razon);
+  }
+
+  const db = require('../config/database');
+  const guardadas = [];
+  let falla = '';
+  const horasOcupadas = new Set();
+
+  // Obtener horas ya ocupadas
+  const [ocupadas] = await db.query(`
+    SELECT t.dia, TIME_FORMAT(t.hora, '%H:%i') AS hora
+    FROM SOLICITUD s
+    JOIN TURNO t ON t.id_turno = s.id_turno
+    WHERE s.id_practicante = ? AND s.estado IN ('pendiente', 'aceptada', 'baja_pedida')
+  `, [idPracticante]);
+  
+  ocupadas.forEach(fila => {
+    horasOcupadas.add(`${fila.dia}|${fila.hora}`);
+  });
+
+  for (const idTurno of idsTurnos) {
+    // Verificar que el turno exista
+    const turno = await agendaRepository.getTurnoById(idTurno);
+    if (!turno) {
+      if (falla === '') falla = 'invalido';
+      continue;
+    }
+
+    // Verificar duplicado
+    const [hora] = await db.query("SELECT TIME_FORMAT(hora, '%H:%i') as hora FROM TURNO WHERE id_turno = ?", [idTurno]);
+    const clave = `${turno.dia}|${hora[0].hora}`;
+    
+    // Verificar que no tenga ya una solicitud en ese turno
+    const tieneSolicitud = await solicitudesRepository.tieneSolicitudEnTurno(idPracticante, idTurno);
+    if (tieneSolicitud) {
+      if (falla === '') falla = 'duplicado';
+      continue;
+    }
+
+    // Verificar que no tenga otra solicitud a esa misma hora
+    if (horasOcupadas.has(clave)) {
+      if (falla === '') falla = 'ocupado';
+      continue;
+    }
+
+    const idSolicitud = await solicitudesRepository.createSolicitud(idPracticante, idTurno);
+    guardadas.push(idSolicitud);
+    horasOcupadas.add(clave);
+  }
+
+  if (guardadas.length === 0) {
+    throw new Error(falla === 'duplicado' ? 'Ya tenés una solicitud pendiente o aceptada para este turno' :
+                    falla === 'ocupado' ? 'Esa hora ya la tenés' :
+                    'El turno seleccionado no es válido');
+  }
+
+  return { guardadas: guardadas.length, parcial: guardadas.length < idsTurnos.length };
+}
+
+/**
  * Lista solicitudes del entrenador
  */
 async function listarSolicitudesEntrenador(idUsuario, estado = null) {
@@ -164,8 +234,55 @@ async function darBaja(idSolicitud) {
   return { success: true };
 }
 
+/**
+ * Obtiene turnos disponibles para el practicante (con información de ocupación y estado de solicitud)
+ */
+async function getTurnosDisponiblesPracticante(idPracticante, idUsuario) {
+  const db = require('../config/database');
+  
+  const [turnos] = await db.query(`
+    SELECT
+      t.id_turno,
+      t.dia,
+      TIME_FORMAT(t.hora, '%H:%i') AS hora,
+      u.nombre AS entrenador,
+      t.tipo,
+      GREATEST(t.cupo - (
+        SELECT COUNT(*)
+        FROM SOLICITUD s
+        WHERE s.id_turno = t.id_turno
+          AND s.estado IN ('aceptada', 'baja_pedida')
+      ), 0) AS lugares,
+      EXISTS (
+        SELECT 1
+        FROM SOLICITUD s
+        WHERE s.id_turno = t.id_turno
+          AND s.id_practicante = ?
+          AND s.estado IN ('pendiente', 'aceptada', 'baja_pedida')
+      ) AS solicitado,
+      EXISTS (
+        SELECT 1
+        FROM SOLICITUD s
+        JOIN TURNO otro ON otro.id_turno = s.id_turno
+        WHERE s.id_practicante = ?
+          AND s.estado IN ('pendiente', 'aceptada', 'baja_pedida')
+          AND otro.dia = t.dia
+          AND otro.hora = t.hora
+          AND otro.id_turno <> t.id_turno
+      ) AS ocupado
+    FROM TURNO t
+    JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador
+    JOIN USUARIO u ON u.id_usuario = e.id_usuario
+    ORDER BY FIELD(t.dia, 'lunes', 'martes', 'miercoles',
+      'jueves', 'viernes', 'sabado', 'domingo'), t.hora, u.nombre
+  `, [idPracticante, idPracticante]);
+  
+  return turnos;
+}
+
 module.exports = {
   solicitarHorario,
+  solicitarHorarios,
   listarSolicitudesEntrenador,
   listarSolicitudesPracticante,
   aceptarSolicitud,
@@ -174,4 +291,5 @@ module.exports = {
   aceptarBaja,
   rechazarBaja,
   darBaja,
+  getTurnosDisponiblesPracticante,
 };

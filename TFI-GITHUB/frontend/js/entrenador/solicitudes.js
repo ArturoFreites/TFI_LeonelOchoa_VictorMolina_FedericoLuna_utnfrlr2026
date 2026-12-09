@@ -1,124 +1,161 @@
 (async function() {
   await window.app.init('entrenador');
   
+  const urlParams = new URLSearchParams(window.location.search);
+  const confirmarParam = Number(urlParams.get('confirmar'));
+  const accionParam = urlParams.get('accion') || 'aceptar';
+  const avisoParam = urlParams.get('aviso');
+  
+  const avisos = {
+    aceptada: 'Quedó aceptada.',
+    rechazada: 'Quedó rechazada.',
+    baja_ok: 'Quedó la baja.',
+    baja_no: 'La baja no se hizo. Sigue en la clase.',
+    dada_baja: 'Quedó fuera de la clase.',
+    lleno: 'No hay lugar. El pedido no cambió.',
+    ocupada: 'Esa hora ya la tiene.',
+    ya: 'Ese pedido ya estaba en ese estado.',
+    ajena: 'Ese pedido no es de este entrenador.',
+    sin_cuota: 'Falta la cuota de este mes.',
+    inactivo: 'La ficha está inactiva.'
+  };
+  
+  if (avisoParam && avisos[avisoParam]) {
+    document.getElementById('aviso-cupo').textContent = avisos[avisoParam];
+  }
+  
   await cargarSolicitudes();
   
   async function cargarSolicitudes() {
     try {
       const data = await window.api.get('/api/solicitudes/entrenador');
-      const container = document.getElementById('solicitudes') || document.querySelector('main');
-      
-      if (!data.solicitudes || data.solicitudes.length === 0) {
-        container.innerHTML = '<p>No hay solicitudes</p>';
-        return;
-      }
+      const solicitudes = data.solicitudes || [];
       
       // Agrupar por estado
-      const pendientes = data.solicitudes.filter(s => s.estado === 'pendiente');
-      const aceptadas = data.solicitudes.filter(s => s.estado === 'aceptada');
-      const bajasPedidas = data.solicitudes.filter(s => s.estado === 'baja_pedida');
+      const pendientes = solicitudes.filter(s => s.estado === 'pendiente');
+      const aceptadas = solicitudes.filter(s => s.estado === 'aceptada');
+      const bajasPedidas = solicitudes.filter(s => s.estado === 'baja_pedida');
       
-      let html = '<h2>Solicitudes</h2>';
-      
-      if (pendientes.length > 0) {
-        html += '<h3>Pendientes</h3><table><thead><tr><th>Practicante</th><th>Día</th><th>Hora</th><th>Acciones</th></tr></thead><tbody>';
-        pendientes.forEach(s => {
-          html += `<tr>
-            <td>${window.api.escapeHtml(s.nombre_practicante)}</td>
-            <td>${s.dia}</td>
-            <td>${window.app.formatearHora(s.hora)}</td>
-            <td>
-              <button onclick="aceptarSolicitud(${s.id_solicitud})">Aceptar</button>
-              <button onclick="rechazarSolicitud(${s.id_solicitud})">Rechazar</button>
-            </td>
-          </tr>`;
-        });
-        html += '</tbody></table>';
-      }
-      
-      if (bajasPedidas.length > 0) {
-        html += '<h3>Bajas pedidas</h3><table><thead><tr><th>Practicante</th><th>Día</th><th>Hora</th><th>Acciones</th></tr></thead><tbody>';
-        bajasPedidas.forEach(s => {
-          html += `<tr>
-            <td>${window.api.escapeHtml(s.nombre_practicante)}</td>
-            <td>${s.dia}</td>
-            <td>${window.app.formatearHora(s.hora)}</td>
-            <td>
-              <button onclick="aceptarBaja(${s.id_solicitud})">Aceptar baja</button>
-              <button onclick="rechazarBaja(${s.id_solicitud})">Rechazar baja</button>
-            </td>
-          </tr>`;
-        });
-        html += '</tbody></table>';
-      }
-      
-      if (aceptadas.length > 0) {
-        html += '<h3>Aceptadas</h3><table><thead><tr><th>Practicante</th><th>Día</th><th>Hora</th><th>Acciones</th></tr></thead><tbody>';
-        aceptadas.forEach(s => {
-          html += `<tr>
-            <td>${window.api.escapeHtml(s.nombre_practicante)}</td>
-            <td>${s.dia}</td>
-            <td>${window.app.formatearHora(s.hora)}</td>
-            <td><button onclick="darBaja(${s.id_solicitud})">Dar de baja</button></td>
-          </tr>`;
-        });
-        html += '</tbody></table>';
-      }
-      
-      container.innerHTML = html;
+      renderizarPendientes(pendientes);
+      renderizarBajas(bajasPedidas);
+      renderizarClase(aceptadas);
     } catch (error) {
       console.error('Error cargando solicitudes:', error);
     }
   }
   
-  window.aceptarSolicitud = async (id) => {
-    try {
-      await window.api.post('/api/solicitudes/aceptar', { id_solicitud: id });
-      alert('Solicitud aceptada');
-      cargarSolicitudes();
-    } catch (error) {
-      alert('Error: ' + error.message);
+  function renderizarPendientes(solicitudes) {
+    const tbody = document.getElementById('lista-solicitudes');
+    
+    if (solicitudes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3">No hay pedidos.</td></tr>';
+      return;
     }
-  };
+    
+    let html = '';
+    for (const s of solicitudes) {
+      const acciones = generarAcciones(s, [
+        { accion: 'aceptar', etiqueta: 'Aceptar', pregunta: '¿Aceptás este pedido?', ruta: '/api/solicitudes/aceptar' },
+        { accion: 'rechazar', etiqueta: 'Rechazar', pregunta: '¿Rechazás este pedido?', ruta: '/api/solicitudes/rechazar' }
+      ]);
+      
+      html += `<tr>
+        <td>${window.api.escapeHtml(s.nombre_practicante || s.nombre)}</td>
+        <td>${window.api.escapeHtml(s.dia)} ${window.api.escapeHtml(s.hora)}</td>
+        <td>${acciones}</td>
+      </tr>`;
+    }
+    tbody.innerHTML = html;
+  }
   
-  window.rechazarSolicitud = async (id) => {
-    try {
-      await window.api.post('/api/solicitudes/rechazar', { id_solicitud: id });
-      alert('Solicitud rechazada');
-      cargarSolicitudes();
-    } catch (error) {
-      alert('Error: ' + error.message);
+  function renderizarBajas(solicitudes) {
+    const tbody = document.getElementById('lista-bajas');
+    
+    if (solicitudes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3">No hay pedidos de baja.</td></tr>';
+      return;
     }
-  };
+    
+    let html = '';
+    for (const s of solicitudes) {
+      const acciones = generarAcciones(s, [
+        { accion: 'aceptar_baja', etiqueta: 'Aceptar baja', pregunta: '¿Aceptás la baja de este practicante?', ruta: '/api/solicitudes/aceptar-baja' },
+        { accion: 'rechazar_baja', etiqueta: 'Rechazar baja', pregunta: '¿Rechazás la baja? Sigue en la clase.', ruta: '/api/solicitudes/rechazar-baja' }
+      ]);
+      
+      html += `<tr>
+        <td>${window.api.escapeHtml(s.nombre_practicante || s.nombre)}</td>
+        <td>${window.api.escapeHtml(s.dia)} ${window.api.escapeHtml(s.hora)}</td>
+        <td>${acciones}</td>
+      </tr>`;
+    }
+    tbody.innerHTML = html;
+  }
   
-  window.aceptarBaja = async (id) => {
-    try {
-      await window.api.post('/api/solicitudes/aceptar-baja', { id_solicitud: id });
-      alert('Baja aceptada');
-      cargarSolicitudes();
-    } catch (error) {
-      alert('Error: ' + error.message);
+  function renderizarClase(solicitudes) {
+    const tbody = document.getElementById('lista-clase');
+    
+    if (solicitudes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3">No hay practicantes en clase.</td></tr>';
+      return;
     }
-  };
+    
+    let html = '';
+    for (const s of solicitudes) {
+      const acciones = generarAcciones(s, [
+        { accion: 'dar_baja', etiqueta: 'Dar de baja', pregunta: '¿Das de baja a este practicante de la clase?', ruta: '/api/solicitudes/dar-baja' }
+      ]);
+      
+      html += `<tr>
+        <td>${window.api.escapeHtml(s.nombre_practicante || s.nombre)}</td>
+        <td>${window.api.escapeHtml(s.dia)} ${window.api.escapeHtml(s.hora)}</td>
+        <td>${acciones}</td>
+      </tr>`;
+    }
+    tbody.innerHTML = html;
+  }
   
-  window.rechazarBaja = async (id) => {
-    try {
-      await window.api.post('/api/solicitudes/rechazar-baja', { id_solicitud: id });
-      alert('Baja rechazada');
-      cargarSolicitudes();
-    } catch (error) {
-      alert('Error: ' + error.message);
+  function generarAcciones(solicitud, botones) {
+    if (confirmarParam === solicitud.id_solicitud && botones.some(b => b.accion === accionParam)) {
+      const elegido = botones.find(b => b.accion === accionParam);
+      return `<p>${window.api.escapeHtml(elegido.pregunta)}</p>
+        <form method="post" data-accion="${window.api.escapeHtml(elegido.ruta)}" data-id="${solicitud.id_solicitud}" class="form-confirmar">
+          <button type="submit">Confirmar</button>
+        </form>
+        <form method="get" action="?"><button type="submit">Volver</button></form>`;
     }
-  };
+    
+    let html = '';
+    for (const boton of botones) {
+      html += `<form method="get">
+        <input type="hidden" name="confirmar" value="${solicitud.id_solicitud}">
+        <input type="hidden" name="accion" value="${boton.accion}">
+        <button type="submit">${window.api.escapeHtml(boton.etiqueta)}</button>
+      </form>`;
+    }
+    return html;
+  }
   
-  window.darBaja = async (id) => {
-    if (!confirm('¿Dar de baja este horario?')) return;
-    try {
-      await window.api.post('/api/solicitudes/dar-baja', { id_solicitud: id });
-      alert('Baja registrada');
-      cargarSolicitudes();
-    } catch (error) {
-      alert('Error: ' + error.message);
+  // Manejar confirmaciones
+  document.addEventListener('submit', async function(e) {
+    if (e.target.classList.contains('form-confirmar')) {
+      e.preventDefault();
+      const ruta = e.target.dataset.accion;
+      const id = Number(e.target.dataset.id);
+      
+      try {
+        await window.api.post(ruta, { id_solicitud: id });
+        const avisoMap = {
+          '/api/solicitudes/aceptar': 'aceptada',
+          '/api/solicitudes/rechazar': 'rechazada',
+          '/api/solicitudes/aceptar-baja': 'baja_ok',
+          '/api/solicitudes/rechazar-baja': 'baja_no',
+          '/api/solicitudes/dar-baja': 'dada_baja'
+        };
+        window.location.href = `?aviso=${avisoMap[ruta] || 'aceptada'}`;
+      } catch (error) {
+        alert('Error: ' + error.message);
+      }
     }
-  };
+  });
 })();

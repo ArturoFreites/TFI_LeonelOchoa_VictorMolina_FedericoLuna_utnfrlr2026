@@ -25,11 +25,11 @@ async function list(req, res, next) {
 
 async function remove(req, res, next) {
   try {
-    const { ids } = req.body;
-    const result = await agendaService.eliminarTurnos(ids.map(Number));
+    const { dia, horas } = req.body;
+    const result = await agendaService.eliminarTurnos(req.session.id_usuario, dia, horas);
     res.json(result);
   } catch (error) {
-    if (error.message.includes('especificar')) {
+    if (error.message.includes('válido') || error.message.includes('Elegí')) {
       return res.status(400).json({ error: error.message });
     }
     next(error);

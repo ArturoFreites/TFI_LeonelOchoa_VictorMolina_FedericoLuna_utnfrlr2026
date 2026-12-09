@@ -11,6 +11,9 @@ router.post('/', requireAuth, requireRole('practicante'), solicitudesController.
 router.get('/entrenador', requireAuth, requireRole('entrenador'), solicitudesController.listEntrenador);
 router.get('/practicante', requireAuth, requireRole('practicante'), solicitudesController.listPracticante);
 
+// Turnos disponibles para practicante
+router.get('/turnos-disponibles', requireAuth, requireRole('practicante'), solicitudesController.getTurnosDisponibles);
+
 // Acciones del entrenador
 router.post('/aceptar', requireAuth, requireRole('entrenador'), solicitudesController.aceptar);
 router.post('/rechazar', requireAuth, requireRole('entrenador'), solicitudesController.rechazar);
