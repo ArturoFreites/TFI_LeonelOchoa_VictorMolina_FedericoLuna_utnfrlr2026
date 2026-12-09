@@ -70,7 +70,7 @@ SESSION_SECRET=cambiar-por-string-aleatorio-largo-en-produccion
 
 `npm run crear-db` ejecuta `backend/database/seed.js` que:
 
-1. Crea la base de datos `atlas` si no existe
+1. **Elimina y recrea** la base de datos `atlas` desde cero (⚠️ destruye todos los datos existentes)
 2. Crea todas las tablas con la estructura completa
 3. Inserta datos demo originales:
    - **1 administrador**: Administrador / admin@atlas.local

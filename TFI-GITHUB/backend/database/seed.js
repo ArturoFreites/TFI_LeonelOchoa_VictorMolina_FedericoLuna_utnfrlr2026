@@ -130,35 +130,26 @@ const ejerciciosComunes = [
   });
 
   try {
-    // Crear base de datos si no existe
-    await conexion.query(`CREATE DATABASE IF NOT EXISTS ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci`);
+    // Eliminar y recrear la base de datos desde cero (evita problemas con FKs de esquemas anteriores)
+    console.log('📝 Eliminando base de datos existente (si existe)...');
+    await conexion.query(`DROP DATABASE IF EXISTS ${DB_NAME}`);
+    
+    console.log('📝 Creando base de datos desde cero...');
+    await conexion.query(`CREATE DATABASE ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_spanish_ci`);
     await conexion.query(`USE ${DB_NAME}`);
     
     console.log('📝 Creando estructura de tablas...');
     
-    // Leer y ejecutar crear_tablas.sql
+    // Leer y ejecutar crear_tablas.sql si existe
     const sqlPath = path.join(__dirname, '..', 'sql', 'crear_tablas.sql');
     if (fs.existsSync(sqlPath)) {
       const sql = fs.readFileSync(sqlPath, 'utf8');
-      // Remover el CREATE DATABASE y USE inicial
+      // Remover el CREATE DATABASE y USE inicial (ya lo hicimos arriba)
       const sqlLimpio = sql.replace(/CREATE DATABASE.*?;/gi, '').replace(/USE.*?;/gi, '');
       await conexion.query(sqlLimpio);
     } else {
       // Si no existe el archivo, crear las tablas manualmente
       await conexion.query(`
-        DROP TABLE IF EXISTS ASIGNACION_RUTINA;
-        DROP TABLE IF EXISTS EJERCICIO_RUTINA;
-        DROP TABLE IF EXISTS RUTINA;
-        DROP TABLE IF EXISTS EJERCICIO;
-        DROP TABLE IF EXISTS RECUPERACION;
-        DROP TABLE IF EXISTS CONSULTA;
-        DROP TABLE IF EXISTS MENSAJE;
-        DROP TABLE IF EXISTS MOVIMIENTO;
-        DROP TABLE IF EXISTS SOLICITUD;
-        DROP TABLE IF EXISTS TURNO;
-        DROP TABLE IF EXISTS PRACTICANTE;
-        DROP TABLE IF EXISTS ENTRENADOR;
-        DROP TABLE IF EXISTS USUARIO;
         
         CREATE TABLE USUARIO (
           id_usuario INT NOT NULL AUTO_INCREMENT,
