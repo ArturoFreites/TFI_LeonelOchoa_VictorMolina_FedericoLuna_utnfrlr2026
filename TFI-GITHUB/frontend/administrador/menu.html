@@ -17,7 +17,21 @@
   </header>
 
   <!-- El programa completa el inicio: cuota, mes, clases de hoy y el chat. -->
-  <main id="tablero"></main>
+  <main id="tablero">
+    <section class="resumen-mes">
+      <h2>Resumen del mes</h2>
+      <div id="resumen-cargando">Cargando...</div>
+      <div id="resumen-contenido" style="display:none;">
+        <p>Cobrado: <strong id="cobrado">$0</strong></p>
+        <p>Esperado: <strong id="esperado">$0</strong></p>
+      </div>
+    </section>
+
+    <section class="chat">
+      <h2>Conversaciones</h2>
+      <div id="conversaciones"></div>
+    </section>
+  </main>
 
   <!-- Abre cada pantalla del administrador. -->
   <aside class="barra">
@@ -28,6 +42,9 @@
     <a href="fichas.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3.5" width="12" height="17" rx="2"/><path d="M9 3.5h6V6H9zM9 11h6M9 15h4"/></svg><span>Fichas</span></a>
   </nav>
   </aside>
+<script src="/js/api.js"></script>
+<script src="/js/app-common.js"></script>
+<script src="/js/administrador/menu.js"></script>
 <script src="/js/atlas-tema.js"></script>
 </body>
 </html>

@@ -3,7 +3,8 @@
   "private": true,
   "description": "Publica las páginas del gimnasio de levantamiento libre.",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "crear-db": "node database/seed.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

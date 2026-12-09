@@ -1,0 +1,9 @@
+ESTOS SCRIPTS SQL SON OBSOLETOS
+
+La aplicación refactorizada usa un único script de setup:
+- backend/database/crear_base.sql (estructura)
+- backend/database/seed.js (datos demo con bcrypt)
+
+Ejecutar: npm run crear-db
+
+Los scripts en esta carpeta (sql/) se mantienen solo como referencia histórica.
