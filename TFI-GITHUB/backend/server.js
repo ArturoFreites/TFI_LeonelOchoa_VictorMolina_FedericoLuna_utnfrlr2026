@@ -57,14 +57,9 @@ app.get('/salir', (req, res) => {
   });
 });
 
-// Fallback para SPA: cualquier ruta no encontrada devuelve ingreso.html
-// (esto permite que el frontend maneje sus propias rutas)
-app.get('*', (req, res) => {
-  // Si es una petición a un archivo que no existe, devolver 404
-  if (req.path.includes('.')) {
-    return res.status(404).json({ error: 'Archivo no encontrado' });
-  }
-  res.sendFile(path.join(paginasDir, 'ingreso.html'));
+// Catch all para 404
+app.use((req, res) => {
+  res.status(404).json({ error: 'Ruta no encontrada' });
 });
 
 // Middleware de manejo de errores (debe ir al final)

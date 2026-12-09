@@ -22,11 +22,13 @@
   // Cargar resumen del mes
   async function cargarResumen() {
     const inputMes = document.getElementById('mes');
-    const mes = inputMes ? inputMes.value : null;
+    if (!inputMes) return;
+    
+    const mes = inputMes.value;
+    if (!mes) return; // No cargar si no hay mes seleccionado
     
     try {
-      const url = mes ? `/api/movimientos/resumen?mes=${mes}` : '/api/movimientos/resumen';
-      const data = await window.api.get(url);
+      const data = await window.api.get(`/api/movimientos/resumen?mes=${mes}`);
       
       const cobradoEl = document.getElementById('cobrado');
       const esperadoEl = document.getElementById('esperado');

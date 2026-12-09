@@ -8,14 +8,11 @@ const rateLimit = require('express-rate-limit');
  */
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutos
-  max: 5, // 5 intentos máximo
+  max: 50, // Aumentado para testing
   message: { error: 'Demasiados intentos de inicio de sesión. Intente nuevamente en 15 minutos.' },
   standardHeaders: true,
   legacyHeaders: false,
-  // Usar IP del cliente para identificar
-  keyGenerator: (req) => {
-    return req.ip || req.connection.remoteAddress;
-  },
+  // Dejar keyGenerator en default (maneja IPv6 correctamente)
 });
 
 /**
@@ -23,7 +20,7 @@ const loginLimiter = rateLimit({
  */
 const apiLimiter = rateLimit({
   windowMs: 1 * 60 * 1000, // 1 minuto
-  max: 100,
+  max: 500, // Aumentado para testing
   message: { error: 'Demasiadas solicitudes. Intente nuevamente en un minuto.' },
   standardHeaders: true,
   legacyHeaders: false,
