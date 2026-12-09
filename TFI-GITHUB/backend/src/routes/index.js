@@ -15,6 +15,7 @@ const rutinasRoutes = require('./rutinasRoutes');
 const agendaRoutes = require('./agendaRoutes');
 const solicitudesRoutes = require('./solicitudesRoutes');
 const consultasRoutes = require('./consultasRoutes');
+const tableroRoutes = require('./tableroRoutes');
 
 // Montar las rutas
 router.use('/auth', authRoutes);
@@ -28,5 +29,6 @@ router.use('/rutinas', rutinasRoutes);
 router.use('/agenda', agendaRoutes);
 router.use('/solicitudes', solicitudesRoutes);
 router.use('/consultas', consultasRoutes);
+router.use('/tablero', tableroRoutes);
 
 module.exports = router;
