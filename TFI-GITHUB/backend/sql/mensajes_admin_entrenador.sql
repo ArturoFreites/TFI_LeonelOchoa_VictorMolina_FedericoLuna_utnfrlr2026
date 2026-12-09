@@ -3,7 +3,9 @@
 -- Este script se corre una vez. Si la tabla ya está, no hay que volver a correrlo.
 -- Si la tabla vieja ya existía con administrador y entrenador, corre mensajes_entre_usuarios.sql.
 
-CREATE TABLE MENSAJE (
+USE atlas;
+
+CREATE TABLE IF NOT EXISTS MENSAJE (
   id_mensaje INT NOT NULL AUTO_INCREMENT,
   id_usuario_a INT NOT NULL,
   id_usuario_b INT NOT NULL,

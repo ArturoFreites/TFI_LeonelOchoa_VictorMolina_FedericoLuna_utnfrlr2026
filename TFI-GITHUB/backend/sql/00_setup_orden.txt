@@ -1,0 +1,14 @@
+Orden de ejecución de scripts SQL para instalar Atlas desde cero:
+
+1. crear_tablas.sql          - Crea todas las tablas principales y el primer admin
+2. ejercicios_comunes.sql    - Carga ejercicios predefinidos (opcional)
+3. mensajes_admin_entrenador.sql  - Crea tabla MENSAJE (si no existe)
+4. recuperacion_dia.sql      - Crea tabla RECUPERACION (opcional)
+5. registro_semana.sql       - Crea tabla REGISTRO (opcional)
+6. consultas_semana.sql      - Configuración adicional (opcional)
+7. solicitud_baja.sql        - Configuración adicional (opcional)
+
+Notas:
+- El script metodo_pago_cobro.sql ES REDUNDANTE (crear_tablas.sql ya incluye metodo_pago).
+- El script mensajes_entre_usuarios.sql solo se ejecuta si ya existía una versión previa.
+- Todos los scripts son idempotentes: verifican IF NOT EXISTS o similar.
