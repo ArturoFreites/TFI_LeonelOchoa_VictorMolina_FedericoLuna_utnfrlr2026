@@ -36,38 +36,55 @@ async function crearBase() {
     // 3. Insertar usuarios demo con contraseñas hasheadas
     console.log('📝 Creando usuarios demo...');
 
+    // Contraseña universal: atlas2026 (igual que cargar-datos-demo.js original)
+    const hash = await bcrypt.hash('atlas2026', SALT_ROUNDS);
+
     // Admin
-    const hashAdmin = await bcrypt.hash('atlas2026', SALT_ROUNDS);
-    const [adminResult] = await conexion.query(
+    await conexion.query(
       'INSERT INTO USUARIO (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
-      ['Administrador', 'admin@atlas.local', hashAdmin, 'administrador']
+      ['Administrador', 'admin@atlas.local', hash, 'administrador']
     );
     console.log('  ✅ Admin: admin@atlas.local / atlas2026');
 
-    // Entrenador demo
-    const hashEntrenador = await bcrypt.hash('entrenador123', SALT_ROUNDS);
-    const [entrenadorUsuarioResult] = await conexion.query(
-      'INSERT INTO USUARIO (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
-      ['Juan Pérez', 'juan@atlas.local', hashEntrenador, 'entrenador']
-    );
-    const [entrenadorResult] = await conexion.query(
-      'INSERT INTO ENTRENADOR (id_usuario) VALUES (?)',
-      [entrenadorUsuarioResult.insertId]
-    );
-    const idEntrenador = entrenadorResult.insertId;
-    console.log('  ✅ Entrenador: juan@atlas.local / entrenador123');
+    // Entrenadores (3 iniciales, patrón del original)
+    const entrenadores = [];
+    for (let i = 1; i <= 3; i++) {
+      const nombre = `Prof. Entrenador ${i}`;
+      const correo = `entrenador${String(i).padStart(3, '0')}@atlas.local`;
+      
+      const [usuarioResult] = await conexion.query(
+        'INSERT INTO USUARIO (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
+        [nombre, correo, hash, 'entrenador']
+      );
+      
+      const [entrenadorResult] = await conexion.query(
+        'INSERT INTO ENTRENADOR (id_usuario) VALUES (?)',
+        [usuarioResult.insertId]
+      );
+      entrenadores.push(entrenadorResult.insertId);
+      
+      console.log(`  ✅ Entrenador ${i}: ${correo} / atlas2026`);
+    }
 
-    // Practicante demo
-    const hashPracticante = await bcrypt.hash('practicante123', SALT_ROUNDS);
-    const [practicanteUsuarioResult] = await conexion.query(
-      'INSERT INTO USUARIO (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
-      ['María García', 'maria@atlas.local', hashPracticante, 'practicante']
-    );
-    await conexion.query(
-      'INSERT INTO PRACTICANTE (id_usuario, id_entrenador, estado) VALUES (?, ?, ?)',
-      [practicanteUsuarioResult.insertId, idEntrenador, 'activo']
-    );
-    console.log('  ✅ Practicante: maria@atlas.local / practicante123');
+    // Practicantes (5 iniciales, patrón del original)
+    for (let i = 1; i <= 5; i++) {
+      const nombre = `Practicante ${i}`;
+      const correo = `practicante${String(i).padStart(3, '0')}@atlas.local`;
+      const idEntrenador = entrenadores[(i - 1) % entrenadores.length];
+      const estado = i % 4 === 0 ? 'inactivo' : 'activo';
+      
+      const [usuarioResult] = await conexion.query(
+        'INSERT INTO USUARIO (nombre, correo, contrasena, rol) VALUES (?, ?, ?, ?)',
+        [nombre, correo, hash, 'practicante']
+      );
+      
+      await conexion.query(
+        'INSERT INTO PRACTICANTE (id_usuario, id_entrenador, estado) VALUES (?, ?, ?)',
+        [usuarioResult.insertId, idEntrenador, estado]
+      );
+      
+      console.log(`  ✅ Practicante ${i}: ${correo} / atlas2026`);
+    }
 
     // 4. Insertar algunos ejercicios comunes
     console.log('\n📝 Creando ejercicios comunes...');
@@ -88,10 +105,10 @@ async function crearBase() {
     console.log(`  ✅ ${ejerciciosComunes.length} ejercicios comunes creados\n`);
 
     console.log('✅ Base de datos creada exitosamente!\n');
-    console.log('🔐 Usuarios demo:');
-    console.log('   Admin:       admin@atlas.local / atlas2026');
-    console.log('   Entrenador:  juan@atlas.local / entrenador123');
-    console.log('   Practicante: maria@atlas.local / practicante123\n');
+    console.log('🔐 Usuarios demo (todos con contraseña: atlas2026):');
+    console.log('   Admin:        admin@atlas.local');
+    console.log('   Entrenadores: entrenador001@atlas.local, entrenador002@atlas.local, entrenador003@atlas.local');
+    console.log('   Practicantes: practicante001@atlas.local ... practicante005@atlas.local\n');
     console.log('Ahora puedes iniciar el servidor con: npm start\n');
 
   } catch (error) {

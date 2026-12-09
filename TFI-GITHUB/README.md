@@ -81,8 +81,10 @@ Tras ejecutar `npm run crear-db`, se crean 3 usuarios con contraseñas ya hashea
 | Rol | Email | Contraseña |
 |-----|-------|------------|
 | **Administrador** | admin@atlas.local | atlas2026 |
-| **Entrenador** | juan@atlas.local | entrenador123 |
-| **Practicante** | maria@atlas.local | practicante123 |
+| **Entrenador** | entrenador001@atlas.local | atlas2026 |
+| **Practicante** | practicante001@atlas.local | atlas2026 |
+
+**Nota**: Todos los usuarios tienen la misma contraseña: `atlas2026`
 
 ## Arquitectura
 
