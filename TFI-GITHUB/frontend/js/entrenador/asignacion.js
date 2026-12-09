@@ -1,120 +1,65 @@
-(async function() {
-  await window.app.init('entrenador');
-  
-  const urlParams = new URLSearchParams(window.location.search);
-  const avisoParam = urlParams.get('aviso');
-  
-  const avisos = {
-    asignada: 'La rutina quedó asignada.',
-    quitada: 'La asignación quedó quitada.',
-    ya: 'Ese practicante ya tiene esa rutina.',
-    invalido: 'Faltan datos o no son válidos.'
-  };
-  
-  if (avisoParam && avisos[avisoParam]) {
-    document.getElementById('aviso').textContent = avisos[avisoParam];
+(async function () {
+  const listo = await window.app.init('entrenador');
+  if (!listo) return;
+  const usuario = window.app.getUsuarioActual();
+  const esc = window.api.escapeHtml;
+  const params = new URLSearchParams(window.location.search);
+  const avisos = { sacada: 'Quedó sacada.' };
+  const aviso = document.getElementById('aviso');
+  if (avisos[params.get('aviso')]) aviso.textContent = avisos[params.get('aviso')];
+
+  const dataRutinas = await window.api.get('/api/rutinas');
+  const selectRutina = document.getElementById('id_rutina');
+  let opciones = '<option value="">Elegir rutina</option>';
+  for (const fila of dataRutinas.rutinas || []) {
+    opciones += '<option value="' + fila.id_rutina + '">' + esc(fila.nombre) + '</option>';
   }
-  
-  await cargarAsignaciones();
-  await cargarRutinas();
-  await cargarPracticantes();
-  
-  async function cargarAsignaciones() {
-    try {
-      const data = await window.api.get('/api/rutinas/asignaciones');
-      const tbody = document.getElementById('lista-asignacion');
-      
-      if (!data.asignaciones || data.asignaciones.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3">No hay asignaciones.</td></tr>';
-        return;
-      }
-      
-      let html = '';
-      data.asignaciones.forEach(a => {
-        html += `<tr>
-          <td>${window.api.escapeHtml(a.nombre_practicante)}</td>
-          <td>${window.api.escapeHtml(a.nombre_rutina)}</td>
-          <td><form method="post" data-id="${a.id_asignacion}" class="form-quitar">
-            <button type="submit">Quitar</button>
-          </form></td>
-        </tr>`;
-      });
-      tbody.innerHTML = html;
-    } catch (error) {
-      console.error('Error cargando asignaciones:', error);
-      document.getElementById('lista-asignacion').innerHTML = '<tr><td colspan="3">Error al cargar asignaciones</td></tr>';
+  selectRutina.innerHTML = opciones;
+
+  const dataPracticantes = await window.api.get('/api/practicantes');
+  const selectPracticante = document.getElementById('id_practicante');
+  const mios = (dataPracticantes.practicantes || [])
+    .filter((fila) => Number(fila.id_entrenador) === Number(usuario.id_entrenador))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  let opcionesPracticante = '<option value="">Elegir practicante</option>';
+  for (const fila of mios) {
+    opcionesPracticante += '<option value="' + fila.id_practicante + '">' + esc(fila.nombre) + '</option>';
+  }
+  selectPracticante.innerHTML = opcionesPracticante;
+
+  const data = await window.api.get('/api/rutinas/asignaciones');
+  const asignaciones = data.asignaciones || [];
+  const tbody = document.getElementById('lista-asignacion');
+  if (asignaciones.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="3">No hay practicantes en las rutinas.</td></tr>';
+    return;
+  }
+  const confirmar = Number(params.get('sacar'));
+  let filas = '';
+  for (const fila of asignaciones) {
+    let accion = '';
+    if (confirmar === fila.id_asignacion) {
+      accion =
+        '<div class="confirmar-accion" id="confirmar-sacar">' +
+        '<form class="form-sacar" data-id="' + fila.id_asignacion + '">' +
+        '<p>¿Quitás ' + esc(fila.nombre_rutina) + ' de ' + esc(fila.nombre_practicante) + '?</p>' +
+        '<button type="submit">Confirmar</button></form>' +
+        '<form method="get" action="/entrenador/asignacion.html"><button type="submit">Volver</button></form></div>';
+    } else {
+      accion =
+        '<form method="get" action="/entrenador/asignacion.html">' +
+        '<input type="hidden" name="sacar" value="' + fila.id_asignacion + '">' +
+        '<button type="submit">Quitar</button></form>';
     }
+    filas += '<tr><td>' + esc(fila.nombre_practicante) + '</td><td>' + esc(fila.nombre_rutina) + '</td><td>' + accion + '</td></tr>';
   }
-  
-  async function cargarRutinas() {
-    try {
-      const data = await window.api.get('/api/rutinas');
-      const select = document.getElementById('id_rutina');
-      if (!select) return;
-      
-      select.innerHTML = '<option value="">Elegir rutina</option>';
-      if (data.rutinas && data.rutinas.length > 0) {
-        data.rutinas.forEach(r => {
-          select.innerHTML += `<option value="${r.id_rutina}">${window.api.escapeHtml(r.nombre)}</option>`;
-        });
-      }
-    } catch (error) {
-      console.error('Error cargando rutinas:', error);
-    }
-  }
-  
-  async function cargarPracticantes() {
-    try {
-      const data = await window.api.get('/api/practicantes');
-      const select = document.getElementById('id_practicante');
-      if (!select) return;
-      
-      select.innerHTML = '<option value="">Elegir practicante</option>';
-      if (data.practicantes && data.practicantes.length > 0) {
-        data.practicantes.forEach(p => {
-          select.innerHTML += `<option value="${p.id_practicante}">${window.api.escapeHtml(p.nombre)}</option>`;
-        });
-      }
-    } catch (error) {
-      console.error('Error cargando practicantes:', error);
-    }
-  }
-  
-  const form = document.querySelector('form:not(.form-quitar)');
-  if (form) {
-    form.addEventListener('submit', async (e) => {
+  tbody.innerHTML = filas;
+  const formSacar = tbody.querySelector('.form-sacar');
+  if (formSacar) {
+    formSacar.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const formData = new FormData(form);
-      const idRutina = Number(formData.get('id_rutina'));
-      const idPracticante = Number(formData.get('id_practicante'));
-      
-      if (!idRutina || !idPracticante) {
-        window.location.href = '?aviso=invalido';
-        return;
-      }
-      
-      try {
-        await window.api.post('/api/rutinas/asignar', { id_rutina: idRutina, id_practicante: idPracticante });
-        window.location.href = '?aviso=asignada';
-      } catch (error) {
-        alert('Error: ' + error.message);
-      }
+      await window.api.post('/api/rutinas/asignaciones/quitar', { id_asignacion: Number(formSacar.dataset.id) });
+      window.location.href = 'asignacion.html?aviso=sacada';
     });
   }
-  
-  document.addEventListener('submit', async function(e) {
-    if (e.target.classList.contains('form-quitar')) {
-      e.preventDefault();
-      const id = Number(e.target.dataset.id);
-      
-      if (!confirm('¿Quitar esta asignación?')) return;
-      
-      try {
-        await window.api.post('/api/rutinas/asignaciones/quitar', { id_asignacion: id });
-        window.location.href = '?aviso=quitada';
-      } catch (error) {
-        alert('Error: ' + error.message);
-      }
-    }
-  });
 })();

@@ -23,5 +23,6 @@ router.post('/dar-baja', requireAuth, requireRole('entrenador'), solicitudesCont
 
 // Acciones del practicante
 router.post('/pedir-baja', requireAuth, requireRole('practicante'), solicitudesController.pedirBaja);
+router.post('/recuperar', requireAuth, requireRole('practicante'), solicitudesController.recuperar);
 
 module.exports = router;

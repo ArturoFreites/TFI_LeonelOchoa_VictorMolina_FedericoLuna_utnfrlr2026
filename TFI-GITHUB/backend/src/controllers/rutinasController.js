@@ -111,6 +111,8 @@ async function listAsignaciones(req, res, next) {
 
 async function listRutinasPracticante(req, res, next) {
   try {
+    const mantenimientoService = require('../services/mantenimientoService');
+    await mantenimientoService.cerrarRutinasDelDia();
     const idPracticante = Number(req.params.idPracticante);
     const rutinas = await rutinasService.listarRutinasDePracticante(idPracticante);
     res.json({ rutinas });

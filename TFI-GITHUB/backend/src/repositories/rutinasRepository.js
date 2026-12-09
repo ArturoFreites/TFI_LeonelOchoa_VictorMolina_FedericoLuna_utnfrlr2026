@@ -89,7 +89,7 @@ async function getAsignacionesByEntrenador(idEntrenador) {
     JOIN PRACTICANTE p ON p.id_practicante = a.id_practicante
     JOIN USUARIO u ON u.id_usuario = p.id_usuario
     WHERE r.id_entrenador = ?
-    ORDER BY u.nombre, r.nombre`,
+    ORDER BY r.nombre, u.nombre`,
     [idEntrenador]
   );
   return rows;

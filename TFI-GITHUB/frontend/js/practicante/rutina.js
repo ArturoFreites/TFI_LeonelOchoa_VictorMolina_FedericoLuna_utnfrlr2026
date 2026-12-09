@@ -1,54 +1,28 @@
-(async function() {
-  const user = await window.app.init('practicante');
-  if (!user) return;
-  
-  const container = document.getElementById('rutinas') || document.querySelector('main');
-  
-  try {
-    // El usuario de sesión ya tiene id_practicante
-    if (!user.id_practicante) {
-      container.innerHTML = '<p>No se encontró tu información de practicante</p>';
-      return;
+(async function () {
+  const listo = await window.app.init('practicante');
+  if (!listo) return;
+  const usuario = window.app.getUsuarioActual();
+  if (!usuario || !usuario.id_practicante) return;
+  const data = await window.api.get('/api/rutinas/practicante/' + usuario.id_practicante);
+  const rutinas = data.rutinas || [];
+  if (rutinas.length === 0) return;
+
+  const esc = window.api.escapeHtml;
+  let contenido = '';
+  for (const rutina of rutinas) {
+    const ejercicios = rutina.ejercicios || [];
+    let filas = '';
+    for (const ejercicio of ejercicios) {
+      filas +=
+        '<tr><td>' + ejercicio.orden + '</td><td>' + esc(ejercicio.nombre) + '</td><td>' +
+        ejercicio.series + '</td><td>' + ejercicio.repeticiones + '</td></tr>';
     }
-    
-    // Obtener rutinas asignadas
-    const data = await window.api.get(`/api/rutinas/practicante/${user.id_practicante}`);
-    
-    if (!data.rutinas || data.rutinas.length === 0) {
-      container.innerHTML = '<p>No tienes rutinas asignadas</p>';
-      return;
-    }
-    
-    let html = '<h2>Mis rutinas</h2>';
-    data.rutinas.forEach(r => {
-      html += `<div class="rutina">
-        <h3>${window.api.escapeHtml(r.nombre)}</h3>`;
-      
-      if (r.alimentacion) {
-        html += `<p><strong>Alimentación:</strong> ${window.api.escapeHtml(r.alimentacion)}</p>`;
-      }
-      if (r.descanso_cuidado) {
-        html += `<p><strong>Descanso:</strong> ${window.api.escapeHtml(r.descanso_cuidado)}</p>`;
-      }
-      
-      if (r.ejercicios && r.ejercicios.length > 0) {
-        html += '<table><thead><tr><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>';
-        r.ejercicios.forEach(ej => {
-          html += `<tr>
-            <td>${window.api.escapeHtml(ej.nombre)}</td>
-            <td>${ej.series}</td>
-            <td>${ej.repeticiones}</td>
-          </tr>`;
-        });
-        html += '</tbody></table>';
-      }
-      
-      html += '</div>';
-    });
-    
-    container.innerHTML = html;
-  } catch (error) {
-    console.error('Error cargando rutinas:', error);
-    container.innerHTML = '<p>Error cargando rutinas</p>';
+    if (ejercicios.length === 0) filas = '<tr><td colspan="4">No hay ejercicios en esta rutina.</td></tr>';
+    contenido +=
+      '<section><h2>' + esc(rutina.nombre) + '</h2><table><thead><tr>' +
+      '<th>Orden</th><th>Ejercicio</th><th>Series</th><th>Repeticiones</th></tr></thead><tbody>' +
+      filas + '</tbody></table></section>';
   }
+  const vacio = document.getElementById('sin-rutina');
+  if (vacio) vacio.outerHTML = contenido;
 })();

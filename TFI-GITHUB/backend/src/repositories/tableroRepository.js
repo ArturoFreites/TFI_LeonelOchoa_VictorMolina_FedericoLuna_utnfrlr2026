@@ -309,6 +309,40 @@ async function getInicioPracticante(idUsuario) {
   return persona[0] || null;
 }
 
+async function getTurnosPosteriores(idTurno) {
+  const [rows] = await db.query(
+    'SELECT t.id_turno, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.cupo, ' +
+      '(SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = t.id_turno AND s.estado IN (\'aceptada\', \'baja_pedida\')) AS aceptadas, ' +
+      '(SELECT COUNT(*) FROM RECUPERACION r WHERE r.id_turno = t.id_turno AND r.fecha = CURDATE()) AS se_van, ' +
+      '(SELECT COUNT(*) FROM RECUPERACION r WHERE r.id_turno_recuperacion = t.id_turno AND r.fecha = CURDATE()) AS llegan ' +
+      'FROM TURNO t JOIN TURNO fijo ON fijo.id_turno = ? ' +
+      'WHERE t.id_entrenador = fijo.id_entrenador AND t.dia = fijo.dia AND t.hora > fijo.hora ORDER BY t.hora',
+    [idTurno]
+  );
+  return rows;
+}
+
+async function getHorasOcupadasHoy(idUsuario, dia) {
+  const [rows] = await db.query(
+    'SELECT TIME_FORMAT(t.hora, \'%H:%i\') AS hora FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno ' +
+      'JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+      'WHERE p.id_usuario = ? AND s.estado IN (\'pendiente\', \'aceptada\', \'baja_pedida\') AND t.dia = ?',
+    [idUsuario, dia]
+  );
+  return rows.map((fila) => fila.hora);
+}
+
+async function getRecuperacionesDeHoy(idUsuario) {
+  const [rows] = await db.query(
+    'SELECT r.id_turno, TIME_FORMAT(tr.hora, \'%H:%i\') AS hora, r.motivo FROM RECUPERACION r ' +
+      'JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion ' +
+      'JOIN PRACTICANTE p ON p.id_practicante = r.id_practicante ' +
+      'WHERE p.id_usuario = ? AND r.fecha = CURDATE()',
+    [idUsuario]
+  );
+  return rows;
+}
+
 async function getTurnosAceptadosPracticante(idUsuario) {
   const [rows] = await db.query(
     'SELECT t.id_turno, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo, u.nombre AS entrenador FROM SOLICITUD s ' +
@@ -341,4 +375,7 @@ module.exports = {
   getSugeridosEntrenador,
   getInicioPracticante,
   getTurnosAceptadosPracticante,
+  getTurnosPosteriores,
+  getHorasOcupadasHoy,
+  getRecuperacionesDeHoy,
 };

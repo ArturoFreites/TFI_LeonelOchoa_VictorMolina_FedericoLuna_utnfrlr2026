@@ -26,9 +26,9 @@ async function create(req, res, next) {
     // Errores de validación se devuelven con 400
     if (
       error.message.includes('Faltan') ||
-      error.message.includes('no es válido') ||
+      error.message.includes('Elegí') ||
+      error.message.includes('estado') ||
       error.message.includes('ya está usado') ||
-      error.message.includes('necesita') ||
       error.message.includes('no está')
     ) {
       return res.status(400).json({ error: error.message });
@@ -72,6 +72,15 @@ async function search(req, res, next) {
  * GET /api/entrenadores
  * Lista todos los entrenadores
  */
+async function turnosEntrenador(req, res, next) {
+  try {
+    const turnos = await entrenadoresRepository.getTurnosDeEntrenador(Number(req.params.id));
+    res.json({ turnos });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function listEntrenadores(req, res, next) {
   try {
     const entrenadores = await entrenadoresRepository.listarEntrenadores();
@@ -86,4 +95,5 @@ module.exports = {
   list,
   search,
   listEntrenadores,
+  turnosEntrenador,
 };

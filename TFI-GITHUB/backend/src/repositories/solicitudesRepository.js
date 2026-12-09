@@ -37,8 +37,9 @@ async function getSolicitudesByEntrenador(idEntrenador, estado = null) {
       s.id_turno,
       s.estado,
       t.dia,
-      t.hora,
+      TIME_FORMAT(t.hora, '%H:%i') AS hora,
       t.tipo,
+      u.nombre as nombre,
       u.nombre as nombre_practicante
     FROM SOLICITUD s
     JOIN TURNO t ON t.id_turno = s.id_turno
@@ -51,7 +52,7 @@ async function getSolicitudesByEntrenador(idEntrenador, estado = null) {
     query += ' AND s.estado = ?';
     params.push(estado);
   }
-  query += ' ORDER BY t.dia, t.hora';
+  query += ' ORDER BY s.id_solicitud DESC';
   const [rows] = await db.query(query, params);
   return rows;
 }
@@ -63,10 +64,13 @@ async function getSolicitudesByPracticante(idPracticante, estado = null) {
       s.id_turno,
       s.estado,
       t.dia,
-      t.hora,
-      t.tipo
+      TIME_FORMAT(t.hora, '%H:%i') AS hora,
+      t.tipo,
+      u.nombre AS entrenador
     FROM SOLICITUD s
     JOIN TURNO t ON t.id_turno = s.id_turno
+    JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador
+    JOIN USUARIO u ON u.id_usuario = e.id_usuario
     WHERE s.id_practicante = ?
   `;
   const params = [idPracticante];
@@ -74,7 +78,7 @@ async function getSolicitudesByPracticante(idPracticante, estado = null) {
     query += ' AND s.estado = ?';
     params.push(estado);
   }
-  query += ' ORDER BY t.dia, t.hora';
+  query += ' ORDER BY s.id_solicitud DESC';
   const [rows] = await db.query(query, params);
   return rows;
 }

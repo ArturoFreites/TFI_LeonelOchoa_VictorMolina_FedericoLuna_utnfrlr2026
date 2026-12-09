@@ -65,6 +65,27 @@ app.get('/conversacion/buscar', async (req, res) => {
   }
 });
 
+// Las direcciones viejas abren la caja, igual que el original.
+app.get('/administrador/cobro.html', (req, res) => {
+  res.redirect(303, '/administrador/caja.html#cobro');
+});
+app.get('/administrador/pago.html', (req, res) => {
+  res.redirect(303, '/administrador/caja.html#cobro');
+});
+app.get('/administrador/mes.html', (req, res) => {
+  let destino = '/administrador/caja.html';
+  if (req.query.mes) destino += '?mes=' + encodeURIComponent(String(req.query.mes));
+  res.redirect(303, destino + '#mes');
+});
+app.get('/entrenador/consultas.html', (req, res) => {
+  const aviso = ['guardada', 'falta', 'ajena'].includes(String(req.query.aviso || '')) ? req.query.aviso : '';
+  res.redirect(303, '/entrenador/menu.html' + (aviso === '' ? '' : '?aviso=' + aviso));
+});
+app.get('/practicante/consulta.html', (req, res) => {
+  const aviso = ['enviada', 'invalida', 'sin_entrenador'].includes(String(req.query.aviso || '')) ? req.query.aviso : '';
+  res.redirect(303, '/practicante/menu.html' + (aviso === '' ? '' : '?aviso=' + aviso));
+});
+
 // Servir archivos estáticos del frontend
 app.use(express.static(paginasDir));
 

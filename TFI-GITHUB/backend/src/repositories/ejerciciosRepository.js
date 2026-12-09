@@ -11,10 +11,12 @@ async function createEjercicio(idEntrenador, nombre, detalle) {
   return result.insertId;
 }
 
-async function getEjerciciosByEntrenador(idEntrenador) {
-  // Incluye ejercicios del entrenador y ejercicios comunes (id_entrenador IS NULL)
+async function getEjerciciosByEntrenador(idEntrenador, comunes) {
+  const filtro = comunes
+    ? 'id_entrenador = ? OR id_entrenador IS NULL'
+    : 'id_entrenador = ?';
   const [rows] = await db.query(
-    'SELECT id_ejercicio, nombre, detalle FROM EJERCICIO WHERE id_entrenador = ? OR id_entrenador IS NULL ORDER BY nombre',
+    'SELECT id_ejercicio, nombre, detalle FROM EJERCICIO WHERE ' + filtro + ' ORDER BY nombre',
     [idEntrenador]
   );
   return rows;

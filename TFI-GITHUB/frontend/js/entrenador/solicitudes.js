@@ -36,6 +36,8 @@
       const aceptadas = solicitudes.filter(s => s.estado === 'aceptada');
       const bajasPedidas = solicitudes.filter(s => s.estado === 'baja_pedida');
       
+      const ordenDia = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+      aceptadas.sort((a, b) => ordenDia.indexOf(a.dia) - ordenDia.indexOf(b.dia) || String(a.hora).localeCompare(String(b.hora)) || String(a.nombre || a.nombre_practicante).localeCompare(String(b.nombre || b.nombre_practicante), 'es'));
       renderizarPendientes(pendientes);
       renderizarBajas(bajasPedidas);
       renderizarClase(aceptadas);

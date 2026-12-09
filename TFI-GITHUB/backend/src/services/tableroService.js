@@ -150,7 +150,22 @@ async function getTableroPracticante(idUsuario) {
   }
   const dia = getDiaHoy();
   const turnos = await tableroRepository.getTurnosAceptadosPracticante(idUsuario);
-  const hoy = turnos.filter((fila) => fila.dia === dia);
+  const deHoy = turnos.filter((fila) => fila.dia === dia);
+  const tomadas = new Set(await tableroRepository.getHorasOcupadasHoy(idUsuario, dia));
+  const hechas = await tableroRepository.getRecuperacionesDeHoy(idUsuario);
+  const hoy = [];
+  for (const fijo of deHoy) {
+    const hecho = hechas.find((fila) => fila.id_turno === fijo.id_turno);
+    if (hecho) {
+      hoy.push({ ...fijo, recuperado: { hora: hecho.hora, motivo: hecho.motivo }, opciones: [] });
+      continue;
+    }
+    const despues = await tableroRepository.getTurnosPosteriores(fijo.id_turno);
+    const opciones = despues.filter(
+      (fila) => fila.cupo - fila.aceptadas + Number(fila.se_van) - Number(fila.llegan) > 0 && !tomadas.has(fila.hora)
+    );
+    hoy.push({ ...fijo, recuperado: null, opciones });
+  }
   return {
     dia,
     persona: {
