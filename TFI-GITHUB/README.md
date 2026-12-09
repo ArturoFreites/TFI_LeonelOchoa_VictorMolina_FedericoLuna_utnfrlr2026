@@ -1,8 +1,8 @@
 # Atlas - Gimnasio de Levantamiento Libre
 
-Sistema de gestión para gimnasios, con roles de administrador, entrenador y practicante.
+Sistema de gestión para gimnasios con arquitectura en capas, API REST y seguridad reforzada.
 
-**Proyecto final** - UTN FRLP 2026
+**Proyecto Final** - UTN FRLP 2026
 
 **Autores:**
 - Leonel Ochoa
@@ -11,103 +11,78 @@ Sistema de gestión para gimnasios, con roles de administrador, entrenador y pra
 
 ## Stack Tecnológico
 
-- **Backend**: Node.js + Express 5
+- **Backend**: Node.js 18+ con Express 5, arquitectura en capas
 - **Base de datos**: MySQL 8.0 / MariaDB 10.5+
-- **Sesiones**: express-session
-- **Seguridad**: bcrypt para contraseñas, express-rate-limit para prevenir fuerza bruta
+- **Seguridad**: bcrypt (contraseñas), express-rate-limit (anti-brute-force), express-session
 - **Frontend**: HTML5, CSS3, JavaScript vanilla (sin frameworks)
+- **API**: REST con JSON, 50+ endpoints
 
 ## Requisitos
 
-- Node.js 18+ 
+- Node.js 18 o superior
 - MySQL 8.0+ o MariaDB 10.5+
 - npm 8+
 
-## Instalación
-
-### 1. Clonar el repositorio
+## Instalación Rápida
 
 ```bash
+# 1. Clonar el repositorio
 git clone <url-del-repo>
 cd TFI-GITHUB
-```
 
-### 2. Instalar dependencias
-
-```bash
+# 2. Instalar dependencias
 cd backend
 npm install
-```
 
-### 3. Configurar variables de entorno
-
-Crear archivo `.env` en la carpeta `backend/` basándose en `.env.example`:
-
-```bash
+# 3. Configurar variables de entorno
 cp .env.example .env
+# Editar .env con tus credenciales de MySQL
+
+# 4. Crear base de datos y datos demo
+npm run crear-db
+
+# 5. Iniciar servidor
+npm start
 ```
 
-Editar `.env` y configurar:
+La aplicación estará en: http://localhost:3000
 
-```
+### Configuración del .env
+
+Editar `backend/.env` con tus credenciales:
+
+```env
 PORT=3000
 NODE_ENV=development
 
 DB_HOST=localhost
 DB_USER=root
-DB_PASSWORD=tu_password_mysql
+DB_PASSWORD=tu_password
 DB_NAME=atlas
 
-SESSION_SECRET=un-secreto-aleatorio-largo-y-seguro-cambiar-en-produccion
+SESSION_SECRET=cambiar-por-string-aleatorio-largo-en-produccion
 ```
 
-**Importante**: En producción, cambiar `SESSION_SECRET` por un string aleatorio largo.
+### Script de Creación de Base de Datos
 
-### 4. Configurar base de datos
+`npm run crear-db` ejecuta `backend/database/seed.js` que:
 
-Ejecutar los scripts SQL en orden:
+1. Elimina y recrea la base de datos `atlas`
+2. Crea todas las tablas (ver `backend/database/crear_base.sql`)
+3. Inserta usuarios demo con contraseñas ya hasheadas en bcrypt
+4. Inserta ejercicios comunes
 
-```bash
-mysql -u root -p < backend/sql/crear_tablas.sql
-mysql -u root -p < backend/sql/ejercicios_comunes.sql
-mysql -u root -p < backend/sql/mensajes_admin_entrenador.sql
-mysql -u root -p < backend/sql/recuperacion_dia.sql
-mysql -u root -p < backend/sql/registro_semana.sql
-```
+**Nota**: Los scripts en `backend/sql/` son obsoletos. Usar `npm run crear-db`.
 
-Verificar que las tablas se crearon:
+## Usuarios Demo
 
-```bash
-mysql -u root -p atlas -e "SHOW TABLES;"
-```
+Tras ejecutar `npm run crear-db`, se crean 3 usuarios con contraseñas ya hasheadas:
 
-### 5. Verificar estado de contraseñas (opcional)
-
-```bash
-mysql -u root -p atlas < backend/sql/migrar_passwords_bcrypt.sql
-```
-
-Este script muestra qué usuarios tienen contraseñas en bcrypt y cuáles en texto plano. Las contraseñas en texto plano se migran automáticamente en el primer login.
-
-## Ejecución
-
-Desde la carpeta `backend/`:
-
-```bash
-npm start
-```
-
-La aplicación estará disponible en: http://localhost:3000
-
-## Usuarios de demostración
-
-Tras ejecutar `crear_tablas.sql`, existe un usuario administrador por defecto:
-
-- **Email**: admin@atlas.local
-- **Contraseña**: atlas2026
-- **Rol**: administrador
-
-Desde este usuario se pueden crear entrenadores y practicantes.
+| Rol | Email | Contraseña |
+|-----|-------|------------|
+| **Administrador** | admin@atlas.local | atlas2026 |
+| **Entrenador** | juan@atlas.local | entrenador123 |
+| **Practicante** | maria@atlas.local | practicante123 |
 
 ## Arquitectura
 
@@ -381,41 +356,42 @@ Para probar la aplicación:
 6. **Chat**: Enviar mensajes entre usuarios
 7. **Rate limiting**: Intentar hacer login 6 veces con contraseña incorrecta y verificar el bloqueo
 
-## Estado del proyecto
+## Verificación Manual
 
-### Completado ✅
+1. **Crear base de datos**: `npm run crear-db`
+2. **Iniciar servidor**: `npm start`
+3. **Abrir navegador**: http://localhost:3000
+4. **Login**: Usar admin@atlas.local / atlas2026
+5. **Probar funcionalidades**:
+   - Alta de usuarios (crear entrenador/practicante)
+   - Registrar cobro en Caja
+   - Ver resumen del mes
+   - Chat entre usuarios
+6. **Verificar seguridad**:
+   - Intentar login con contraseña incorrecta 6 veces (debe bloquear)
+   - Intentar acceder a /api/usuarios sin sesión (debe redirigir)
+   - Verificar que contraseñas estén hasheadas: `SELECT LEFT(contrasena, 10) FROM atlas.USUARIO;` (debe mostrar `$2b$10$...`)
 
-- Arquitectura backend en capas (config, middlewares, repositories, services, controllers, routes)
-- API REST completa bajo `/api`
-- Autenticación con bcrypt y migración automática de contraseñas
-- Rate limiting en login y API
-- Autorización por roles
-- Autorización en chat (solo participantes)
-- Manejo centralizado de errores sin stack traces
-- Scripts SQL corregidos e idempotentes
-- Helper de API para frontend (`api.js`, `app-common.js`)
-- Login funcional con la nueva API
+## Mapeo de Funcionalidades
 
-### En progreso / A completar 🚧
+Ver `MAPEO_RUTAS.md` para el mapeo completo de las 63 rutas originales a los 50+ endpoints REST.
 
-- **Frontend**: Las páginas HTML principales están, pero la mayoría aún usa el sistema viejo de server-side rendering. Se debe:
-  1. Convertir cada HTML a contenedor vacío (quitar el PHP-like template del backend)
-  2. Crear módulos JS por página que hagan fetch a `/api/...` y rendericen con `textContent`/`innerHTML` escapado
-  3. Interceptar submit de formularios para usar `api.post()` sin reload
-  4. El patrón está demostrado en `ingreso.html` + `atlas-ingreso.js`, replicar en las demás páginas
+## Notas para la Defensa
 
-## Notas para la defensa
+1. **Arquitectura en capas simple**: 
+   - Repositories = SQL
+   - Services = lógica de negocio
+   - Controllers = HTTP/JSON
+   - Routes = definición de endpoints
 
-1. **Separación de responsabilidades**: Cada capa tiene una función clara. Los repositories solo hacen SQL, los services tienen la lógica de negocio, los controllers manejan HTTP.
+2. **Lógica consolidada**: La regla "cuota al día = tiene cobro en mes actual" antes estaba duplicada en 10+ lugares. Ahora en un solo service.
 
-2. **Regla de cuota consolidada**: La lógica "un practicante está al día si tiene un cobro > 0 en el mes actual" ahora está en `practicantesService.actualizarCuotaAlDia()`. Se llama después de cada cobro. Ya no está duplicada en múltiples queries.
+3. **Seguridad práctica**: bcrypt (hash + salt), rate limiting (5 login/15min), session secret en .env, autorización por endpoint, sin stack traces.
 
-3. **Simplicidad**: Se evitó usar ORMs, TypeScript, hexagonal architecture, DTOs innecesarios, etc. Es código Node.js estándar, fácil de entender para estudiantes.
+4. **Sin frameworks complejos**: Node.js vanilla, MySQL sin ORM, JavaScript sin React/Vue/Angular. Fácil de entender y explicar.
 
-4. **Seguridad**: bcrypt, rate limiting, secrets en .env, sin stack traces, autorización en cada endpoint sensible.
+5. **API REST completa**: Todas las 63 rutas originales cubiertas, ver MAPEO_RUTAS.md
 
-5. **Frontend pragmático**: Se mantiene vanilla JS sin frameworks. El patrón es simple: fetch + render + escape. Se puede demostrar con las páginas migradas y explicar que el resto sigue el mismo patrón.
+## Proyecto Académico
 
-## Licencia
-
-Proyecto académico - UTN FRLP 2026
+UTN Facultad Regional La Plata - 2026
