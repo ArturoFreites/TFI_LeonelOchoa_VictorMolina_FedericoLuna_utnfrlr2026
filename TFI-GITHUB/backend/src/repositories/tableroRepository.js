@@ -113,7 +113,7 @@ async function getRecuperacionesHoy() {
     SELECT 
       r.id_practicante, 
       r.id_turno, 
-      r.id_turno_nuevo AS id_turno_recuperacion, 
+      r.id_turno_recuperacion, 
       u.nombre, 
       TIME_FORMAT(tf.hora, '%H:%i') AS desde, 
       TIME_FORMAT(tr.hora, '%H:%i') AS hasta, 
@@ -122,7 +122,7 @@ async function getRecuperacionesHoy() {
     JOIN PRACTICANTE p ON p.id_practicante = r.id_practicante 
     JOIN USUARIO u ON u.id_usuario = p.id_usuario 
     JOIN TURNO tf ON tf.id_turno = r.id_turno 
-    JOIN TURNO tr ON tr.id_turno = r.id_turno_nuevo 
+    JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion 
     WHERE r.fecha = CURDATE() 
     ORDER BY tr.hora, u.nombre
   `;
@@ -177,7 +177,7 @@ async function getRecuperacionesHoyEntrenador(idEntrenador) {
     SELECT 
       r.id_practicante, 
       r.id_turno, 
-      r.id_turno_nuevo AS id_turno_recuperacion, 
+      r.id_turno_recuperacion, 
       u.nombre, 
       TIME_FORMAT(tf.hora, '%H:%i') AS desde, 
       TIME_FORMAT(tr.hora, '%H:%i') AS hasta, 
@@ -186,7 +186,7 @@ async function getRecuperacionesHoyEntrenador(idEntrenador) {
     JOIN PRACTICANTE p ON p.id_practicante = r.id_practicante 
     JOIN USUARIO u ON u.id_usuario = p.id_usuario 
     JOIN TURNO tf ON tf.id_turno = r.id_turno 
-    JOIN TURNO tr ON tr.id_turno = r.id_turno_nuevo 
+    JOIN TURNO tr ON tr.id_turno = r.id_turno_recuperacion 
     WHERE r.fecha = CURDATE() AND tf.id_entrenador = ? 
     ORDER BY tr.hora, u.nombre
   `;

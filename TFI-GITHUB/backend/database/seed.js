@@ -140,15 +140,13 @@ const ejerciciosComunes = [
     
     console.log('📝 Creando estructura de tablas...');
     
-    // Leer y ejecutar crear_tablas.sql si existe
-    const sqlPath = path.join(__dirname, '..', 'sql', 'crear_tablas.sql');
+    // crear_base.sql incluye REGISTRO y el resto del esquema del original.
+    const sqlPath = path.join(__dirname, 'crear_base.sql');
     if (fs.existsSync(sqlPath)) {
       const sql = fs.readFileSync(sqlPath, 'utf8');
-      // Remover el CREATE DATABASE y USE inicial (ya lo hicimos arriba)
-      const sqlLimpio = sql.replace(/CREATE DATABASE.*?;/gi, '').replace(/USE.*?;/gi, '');
-      await conexion.query(sqlLimpio);
+      await conexion.query(sql);
+      await conexion.query(`USE ${DB_NAME}`);
     } else {
-      // Si no existe el archivo, crear las tablas manualmente
       await conexion.query(`
         
         CREATE TABLE USUARIO (
