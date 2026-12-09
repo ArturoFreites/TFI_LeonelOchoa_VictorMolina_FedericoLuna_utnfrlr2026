@@ -95,8 +95,54 @@ async function eliminarTurnos(idUsuario, dia, horas) {
   return { eliminados: result.affectedRows };
 }
 
+/**
+ * Obtiene las clases de hoy con turnos y practicantes aceptados (para tablero admin)
+ */
+async function getClasesDeHoy() {
+  const diasSemana = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  const hoy = new Date();
+  const diaHoy = diasSemana[hoy.getDay()];
+  
+  const db = require('../config/database');
+  
+  // Obtener todos los turnos de hoy
+  const [turnos] = await db.query(`
+    SELECT 
+      t.id_turno,
+      TIME_FORMAT(t.hora, '%H:%i') AS hora,
+      t.tipo,
+      t.cupo,
+      u.nombre AS entrenador,
+      (SELECT COUNT(*) FROM SOLICITUD s WHERE s.id_turno = t.id_turno AND s.estado IN ('aceptada', 'baja_pedida')) AS aceptadas
+    FROM TURNO t
+    JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador
+    JOIN USUARIO u ON u.id_usuario = e.id_usuario
+    WHERE t.dia = ?
+    ORDER BY t.hora, u.nombre
+  `, [diaHoy]);
+  
+  // Para cada turno, obtener los practicantes aceptados
+  for (const turno of turnos) {
+    const [practicantes] = await db.query(`
+      SELECT u.nombre
+      FROM SOLICITUD s
+      JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante
+      JOIN USUARIO u ON u.id_usuario = p.id_usuario
+      WHERE s.id_turno = ? AND s.estado IN ('aceptada', 'baja_pedida')
+      ORDER BY u.nombre
+    `, [turno.id_turno]);
+    
+    turno.practicantes = practicantes.map(p => p.nombre);
+    turno.lugares = turno.cupo - turno.aceptadas;
+    if (turno.lugares < 0) turno.lugares = 0;
+  }
+  
+  return turnos;
+}
+
 module.exports = {
   crearTurnos,
   listarTurnos,
   eliminarTurnos,
+  getClasesDeHoy,
 };

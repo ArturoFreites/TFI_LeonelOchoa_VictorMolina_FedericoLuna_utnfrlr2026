@@ -15,6 +15,14 @@ router.get(
   practicantesController.list
 );
 
+// Listar practicantes que deben la cuota del mes (administrador - para tablero)
+router.get(
+  '/sin-cobro-mes',
+  requireAuth,
+  requireRole('administrador'),
+  practicantesController.listarSinCobroMes
+);
+
 // Obtener un practicante
 router.get('/:id', requireAuth, practicantesController.getOne);
 
