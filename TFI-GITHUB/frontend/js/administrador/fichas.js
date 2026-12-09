@@ -39,30 +39,46 @@
   
   async function cargarPracticantes() {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const avisos = { baja: 'Quedó inactivo.', alta: 'Quedó activo.', sacado: 'Quedó sacado.' };
+      const avisoEl = document.getElementById('aviso');
+      if (avisoEl && avisos[params.get('aviso')]) avisoEl.textContent = avisos[params.get('aviso')];
+
       const data = await window.api.get('/api/practicantes');
       const container = document.getElementById('fichas-vista') || document.querySelector('main');
-      
-      if (!data.practicantes || data.practicantes.length === 0) {
-        container.innerHTML = '<p>No hay practicantes</p>';
-        return;
+      const esc = window.api.escapeHtml;
+      const lista = data.practicantes || [];
+      let html =
+        '<nav class="dias" aria-label="Fichas">' +
+        '<a href="/administrador/fichas.html?ver=practicantes" class="dia-elegido">Practicantes</a>' +
+        '<a href="/administrador/fichas.html?ver=entrenadores">Entrenadores</a></nav>' +
+        '<p class="ficha-buscar"><label for="buscar-ficha">Buscar por nombre</label>' +
+        '<input id="buscar-ficha" type="search" maxlength="80" autocomplete="off"></p>' +
+        '<div class="ficha-lista" id="lista-fichas">';
+      if (lista.length === 0) html += '<p>No hay practicantes.</p>';
+      for (const fila of lista) {
+        const cuota = fila.cuota_al_dia ? 'sí' : 'no';
+        const siguiente = fila.estado === 'activo' ? 'inactivo' : 'activo';
+        html +=
+          '<article class="ficha-item" data-nombre="' + esc(String(fila.nombre).toLowerCase()) + '">' +
+          '<p class="ficha-nombre">' + esc(fila.nombre) + '</p>' +
+          '<p class="ficha-dato">' + esc(fila.estado) + ' · Cuota ' + cuota + '</p>' +
+          '<p class="ficha-dato">Sin turno aceptado</p>' +
+          '<form class="form-estado" data-id="' + fila.id_practicante + '" data-estado="' + siguiente + '">' +
+          '<button type="submit">' + (fila.estado === 'activo' ? 'Dar de baja' : 'Activar') + '</button></form></article>';
       }
-      
-      let html = '<h2>Practicantes</h2><table><thead><tr><th>Nombre</th><th>Estado</th><th>Cuota al día</th><th>Entrenador</th><th>Acciones</th></tr></thead><tbody>';
-      data.practicantes.forEach(p => {
-        html += `<tr>
-          <td><a href="?ver=practicantes&id=${p.id_practicante}">${window.api.escapeHtml(p.nombre)}</a></td>
-          <td>${p.estado}</td>
-          <td>${p.cuota_al_dia ? 'Sí' : 'No'}</td>
-          <td>${window.api.escapeHtml(p.nombre_entrenador || '')}</td>
-          <td>
-            <button onclick="cambiarEstado(${p.id_practicante}, '${p.estado === 'activo' ? 'inactivo' : 'activo'}')">
-              ${p.estado === 'activo' ? 'Dar de baja' : 'Activar'}
-            </button>
-          </td>
-        </tr>`;
-      });
-      html += '</tbody></table>';
+      html += '</div>';
       container.innerHTML = html;
+      container.querySelectorAll('.form-estado').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const id = form.dataset.id;
+          const estado = form.dataset.estado;
+          await window.api.put('/api/practicantes/' + id + '/estado', { estado });
+          window.location.href = 'fichas.html?aviso=' + (estado === 'inactivo' ? 'baja' : 'alta');
+        });
+      });
+      window.app.activarAtlasTablas();
     } catch (error) {
       console.error('Error cargando practicantes:', error);
     }

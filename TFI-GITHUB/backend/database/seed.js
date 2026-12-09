@@ -233,10 +233,9 @@ const ejerciciosComunes = [
           id_consulta INT NOT NULL AUTO_INCREMENT,
           id_practicante INT NOT NULL,
           id_entrenador INT NOT NULL,
-          consulta TEXT NOT NULL,
-          respuesta TEXT NULL,
-          fecha_consulta TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          fecha_respuesta TIMESTAMP NULL,
+          pregunta VARCHAR(255) NOT NULL,
+          respuesta VARCHAR(255) NULL,
+          fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
           PRIMARY KEY (id_consulta),
           CONSTRAINT fk_consulta_practicante FOREIGN KEY (id_practicante) REFERENCES PRACTICANTE (id_practicante),
           CONSTRAINT fk_consulta_entrenador FOREIGN KEY (id_entrenador) REFERENCES ENTRENADOR (id_entrenador)
@@ -309,7 +308,8 @@ const ejerciciosComunes = [
     // Crear 12 entrenadores
     const idsEntrenador = [];
     for (let i = 1; i <= META_ENTRENADORES; i++) {
-      const nombre = 'Prof. ' + nombreDe(i + 40);
+      // El cargador original incrementa el índice antes de armar el nombre.
+      const nombre = 'Prof. ' + nombreDe(i + 41);
       const correo = correoDe('entrenador', i);
       
       const [userResult] = await conexion.query(

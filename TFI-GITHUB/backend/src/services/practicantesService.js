@@ -2,6 +2,7 @@
  * Servicio de practicantes
  */
 const practicantesRepository = require('../repositories/practicantesRepository');
+const mantenimientoService = require('./mantenimientoService');
 const movimientosRepository = require('../repositories/movimientosRepository');
 const { periodoMes, mesDeHoy } = require('../utils/dateHelpers');
 
@@ -63,7 +64,8 @@ async function cambiarEstado(idPracticante, estado) {
   if (result === 0) {
     throw new Error('Practicante no encontrado');
   }
-  return { success: true };
+  await mantenimientoService.soltarHorariosFijos();
+  return { success: true, aviso: estado === 'inactivo' ? 'baja' : 'alta' };
 }
 
 /**

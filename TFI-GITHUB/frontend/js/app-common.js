@@ -96,7 +96,21 @@
    * Formatea un monto en pesos argentinos
    */
   function formatearPesos(monto) {
-    return '$' + Number(monto).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (Math.round(Number(monto) * 100) / 100).toFixed(2);
+  }
+
+  function activarAtlasTablas() {
+    if (document.querySelector('script[data-atlas-tablas]')) return;
+    const s = document.createElement('script');
+    s.src = '/js/atlas-tablas.js';
+    s.setAttribute('data-atlas-tablas', '1');
+    document.body.appendChild(s);
+  }
+
+  function tipoDeTurno(tipo) {
+    if (tipo === 'libre') return 'Libre';
+    if (tipo === 'con entrenador') return 'Con entrenador';
+    return tipo || '';
   }
 
   /**
@@ -126,5 +140,7 @@
     formatearPesos,
     formatearFecha,
     formatearHora,
+    activarAtlasTablas,
+    tipoDeTurno,
   };
 })();

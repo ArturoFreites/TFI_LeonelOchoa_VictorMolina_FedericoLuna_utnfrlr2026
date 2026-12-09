@@ -21,25 +21,25 @@ async function registrarCobro({
 }) {
   // Validaciones
   if (!idPracticante || idPracticante <= 0) {
-    throw new Error('Elegí un practicante');
+    throw new Error('Elegí un practicante.');
   }
   if (!fechaValida(fecha)) {
-    throw new Error('La fecha no es válida');
+    throw new Error('La fecha no es válida.');
   }
   if (!concepto || concepto.length > 160) {
-    throw new Error('El concepto es obligatorio y llega hasta 160 caracteres');
+    throw new Error('El concepto es obligatorio y llega hasta 160 caracteres.');
   }
   if (!METODOS_PAGO.includes(metodoPago)) {
-    throw new Error('Elegí un método de pago válido');
+    throw new Error('Elegí un método.');
   }
   if (!montoValido(monto)) {
-    throw new Error('El monto tiene que ser mayor que 0');
+    throw new Error('El monto tiene que ser mayor que 0.');
   }
 
   // Verificar que el practicante exista
   const practicante = await practicantesService.getPracticante(idPracticante);
   if (!practicante) {
-    throw new Error('Ese practicante no está');
+    throw new Error('Ese practicante no está.');
   }
 
   // Crear el movimiento
@@ -64,13 +64,13 @@ async function registrarCobro({
  */
 async function registrarPago({ idUsuario, fecha, concepto, monto, metodoPago }) {
   if (!fechaValida(fecha)) {
-    throw new Error('La fecha no es válida');
+    throw new Error('La fecha no es válida.');
   }
   if (!concepto || concepto.length > 160) {
-    throw new Error('El concepto es obligatorio y llega hasta 160 caracteres');
+    throw new Error('El concepto es obligatorio y llega hasta 160 caracteres.');
   }
   if (!montoValido(monto)) {
-    throw new Error('El monto tiene que ser mayor que 0');
+    throw new Error('El monto tiene que ser mayor que 0.');
   }
 
   const idMovimiento = await movimientosRepository.createMovimiento({
@@ -91,12 +91,12 @@ async function registrarPago({ idUsuario, fecha, concepto, monto, metodoPago }) 
  */
 async function getResumenMes(mes) {
   if (!mesValido(mes)) {
-    throw new Error('El mes no es válido');
+    throw new Error('El mes no es válido.');
   }
 
   const periodo = periodoMes(mes);
   if (!periodo) {
-    throw new Error('El mes no es válido');
+    throw new Error('El mes no es válido.');
   }
 
   const cobrado = await movimientosRepository.getSumaCobrosEnPeriodo(
@@ -140,7 +140,7 @@ async function calcularMontoEsperado() {
 async function getCobros(mes) {
   const periodo = periodoMes(mes || mesDeHoy());
   if (!periodo) {
-    throw new Error('El mes no es válido');
+    throw new Error('El mes no es válido.');
   }
   return await movimientosRepository.getCobrosEnPeriodo(periodo.inicio, periodo.fin);
 }
@@ -151,7 +151,7 @@ async function getCobros(mes) {
 async function getPagos(mes) {
   const periodo = periodoMes(mes || mesDeHoy());
   if (!periodo) {
-    throw new Error('El mes no es válido');
+    throw new Error('El mes no es válido.');
   }
   return await movimientosRepository.getPagosEnPeriodo(periodo.inicio, periodo.fin);
 }
