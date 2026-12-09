@@ -29,7 +29,7 @@
     <h1>Alta</h1>
 
     <!-- Elige el tipo y completa los datos. El practicante pide entrenador y estado. -->
-    <form method="post" action="/administrador/alta">
+    <form method="post" data-api="/api/usuarios">
       <p>
         <label for="rol">Tipo</label>
         <select id="rol" name="rol" required>
@@ -91,5 +91,8 @@
     </script>
   </main>
 <script src="/js/atlas-tema.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/app-common.js"></script>
+<script src="/js/administrador/alta.js"></script>
 </body>
 </html>

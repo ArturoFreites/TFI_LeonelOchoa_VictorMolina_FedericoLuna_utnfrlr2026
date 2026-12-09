@@ -32,7 +32,7 @@
     <!-- Solo cobros del gimnasio. El mes muestra lo cobrado y lo esperado. -->
     <section class="caja-bloque" id="cobro">
       <h2>Cobro</h2>
-      <form method="post" action="/administrador/caja">
+      <form method="post" data-api="/api/movimientos/cobro">
         <input type="hidden" name="tipo" value="cobro">
         <p class="elegir-lista">
           <label for="buscar-practicante-cobro">Practicante</label>
@@ -82,5 +82,8 @@
     </section>
   </main>
 <script src="/js/atlas-tema.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/app-common.js"></script>
+<script src="/js/administrador/caja.js"></script>
 </body>
 </html>

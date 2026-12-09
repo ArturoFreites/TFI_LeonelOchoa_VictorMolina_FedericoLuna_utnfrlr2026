@@ -31,7 +31,7 @@
     <h1>Crear Ejercicio</h1>
 
     <!-- Guarda nombre y detalle en EJERCICIO, del entrenador de la sesión. -->
-    <form method="post" action="/entrenador/ejercicios">
+    <form method="post" data-api="/api/ejercicios">
       <p>
         <label for="nombre">Nombre</label>
         <input id="nombre" name="nombre" type="text" maxlength="80" required>
@@ -57,5 +57,8 @@
     </table>
   </main>
 <script src="/js/atlas-tema.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/app-common.js"></script>
+<script src="/js/entrenador/ejercicios.js"></script>
 </body>
 </html>
