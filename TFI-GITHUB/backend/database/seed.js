@@ -140,15 +140,13 @@ const ejerciciosComunes = [
     
     console.log('📝 Creando estructura de tablas...');
     
-    // Leer y ejecutar crear_tablas.sql si existe
-    const sqlPath = path.join(__dirname, '..', 'sql', 'crear_tablas.sql');
+    // crear_base.sql incluye REGISTRO y el resto del esquema del original.
+    const sqlPath = path.join(__dirname, 'crear_base.sql');
     if (fs.existsSync(sqlPath)) {
       const sql = fs.readFileSync(sqlPath, 'utf8');
-      // Remover el CREATE DATABASE y USE inicial (ya lo hicimos arriba)
-      const sqlLimpio = sql.replace(/CREATE DATABASE.*?;/gi, '').replace(/USE.*?;/gi, '');
-      await conexion.query(sqlLimpio);
+      await conexion.query(sql);
+      await conexion.query(`USE ${DB_NAME}`);
     } else {
-      // Si no existe el archivo, crear las tablas manualmente
       await conexion.query(`
         
         CREATE TABLE USUARIO (
@@ -233,10 +231,9 @@ const ejerciciosComunes = [
           id_consulta INT NOT NULL AUTO_INCREMENT,
           id_practicante INT NOT NULL,
           id_entrenador INT NOT NULL,
-          consulta TEXT NOT NULL,
-          respuesta TEXT NULL,
-          fecha_consulta TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-          fecha_respuesta TIMESTAMP NULL,
+          pregunta VARCHAR(255) NOT NULL,
+          respuesta VARCHAR(255) NULL,
+          fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
           PRIMARY KEY (id_consulta),
           CONSTRAINT fk_consulta_practicante FOREIGN KEY (id_practicante) REFERENCES PRACTICANTE (id_practicante),
           CONSTRAINT fk_consulta_entrenador FOREIGN KEY (id_entrenador) REFERENCES ENTRENADOR (id_entrenador)
@@ -309,7 +306,8 @@ const ejerciciosComunes = [
     // Crear 12 entrenadores
     const idsEntrenador = [];
     for (let i = 1; i <= META_ENTRENADORES; i++) {
-      const nombre = 'Prof. ' + nombreDe(i + 40);
+      // El cargador original incrementa el índice antes de armar el nombre.
+      const nombre = 'Prof. ' + nombreDe(i + 41);
       const correo = correoDe('entrenador', i);
       
       const [userResult] = await conexion.query(

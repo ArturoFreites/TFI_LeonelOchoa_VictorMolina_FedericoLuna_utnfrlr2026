@@ -24,6 +24,8 @@ async function create(req, res, next) {
 
 async function listEntrenador(req, res, next) {
   try {
+    const mantenimientoService = require('../services/mantenimientoService');
+    await mantenimientoService.soltarHorariosFijos();
     const { estado } = req.query;
     const solicitudes = await solicitudesService.listarSolicitudesEntrenador(req.session.id_usuario, estado);
     res.json({ solicitudes });
@@ -122,6 +124,18 @@ async function darBaja(req, res, next) {
   }
 }
 
+async function recuperar(req, res, next) {
+  try {
+    const idTurno = Number(req.body.id_turno);
+    const idNuevo = Number(req.body.id_turno_recuperacion);
+    const result = await solicitudesService.recuperarHorario(req.session.id_usuario, idTurno, idNuevo, req.body.motivo);
+    res.json(result);
+  } catch (error) {
+    if (error.message) return res.status(400).json({ error: error.message });
+    next(error);
+  }
+}
+
 async function getTurnosDisponibles(req, res, next) {
   try {
     const practicante = await practicantesRepository.getPracticanteByUsuarioId(req.session.id_usuario);
@@ -147,4 +161,5 @@ module.exports = {
   rechazarBaja,
   darBaja,
   getTurnosDisponibles,
+  recuperar,
 };

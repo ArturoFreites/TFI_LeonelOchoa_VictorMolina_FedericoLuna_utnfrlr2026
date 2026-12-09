@@ -18,5 +18,6 @@ router.get('/buscar', requireAuth, usuariosController.search);
 
 // Listar entrenadores
 router.get('/entrenadores', requireAuth, usuariosController.listEntrenadores);
+router.get('/entrenadores/:id/turnos', requireAuth, requireRole('administrador'), usuariosController.turnosEntrenador);
 
 module.exports = router;

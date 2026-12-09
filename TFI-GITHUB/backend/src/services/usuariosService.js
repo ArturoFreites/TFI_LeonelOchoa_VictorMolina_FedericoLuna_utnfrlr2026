@@ -13,28 +13,31 @@ const db = require('../config/database');
 async function createUsuario({ nombre, correo, contrasena, rol, idEntrenador, estado }) {
   // Validaciones
   if (!nombre || !correo || !contrasena) {
-    throw new Error('Faltan nombre, correo o contraseña');
+    throw new Error('Faltan nombre, correo o contraseña.');
   }
 
   if (!['administrador', 'entrenador', 'practicante'].includes(rol)) {
-    throw new Error('El rol no es válido');
+    throw new Error('Elegí el tipo.');
+  }
+
+  if (rol === 'practicante' && (estado !== 'activo' && estado !== 'inactivo')) {
+    throw new Error('El estado tiene que ser activo o inactivo.');
   }
 
   if (rol === 'practicante' && !idEntrenador) {
-    throw new Error('El practicante necesita un entrenador asignado');
+    throw new Error('Elegí un entrenador.');
   }
 
-  // Verificar que el correo no exista
   const existe = await usuariosRepository.existeCorreo(correo);
   if (existe) {
-    throw new Error('Ese correo ya está usado');
+    throw new Error('Ese correo ya está usado.');
   }
 
   // Si es practicante, verificar que el entrenador exista
   if (rol === 'practicante') {
     const entrenador = await entrenadoresRepository.getEntrenadorById(idEntrenador);
     if (!entrenador) {
-      throw new Error('Ese entrenador no está');
+      throw new Error('Ese entrenador no está.');
     }
   }
 

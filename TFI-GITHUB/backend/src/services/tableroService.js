@@ -2,6 +2,7 @@
  * Servicio de tableros (dashboard) para cada rol
  */
 const tableroRepository = require('../repositories/tableroRepository');
+const mantenimientoService = require('./mantenimientoService');
 
 /**
  * Obtiene el día actual en formato del original (lunes, martes, etc.)
@@ -30,6 +31,7 @@ function agruparPorTurno(aceptados) {
  * Obtiene el tablero completo del administrador
  */
 async function getTableroAdmin() {
+  await mantenimientoService.prepararInicio();
   const dia = getDiaHoy();
   
   const [
@@ -82,14 +84,14 @@ async function getTableroAdmin() {
  * Obtiene el tablero del entrenador
  */
 async function getTableroEntrenador(idUsuario) {
-  // Obtener id_entrenador del usuario
+  await mantenimientoService.prepararInicio();
   const entrenadoresRepository = require('../repositories/entrenadoresRepository');
   const entrenador = await entrenadoresRepository.getEntrenadorByUsuarioId(idUsuario);
   const idEntrenador = entrenador?.id_entrenador;
   
   if (!idEntrenador) {
     return {
-      error: 'Esta sesión no tiene entrenador'
+      error: 'Esta sesión no tiene entrenador.'
     };
   }
   
@@ -100,13 +102,17 @@ async function getTableroEntrenador(idUsuario) {
     aceptadosHoy,
     recuperaciones,
     pendientes,
-    aCargo
+    aCargo,
+    deben,
+    sugeridos
   ] = await Promise.all([
     tableroRepository.getTurnosHoyEntrenador(idEntrenador, dia),
     tableroRepository.getAceptadosHoyEntrenador(idEntrenador, dia),
     tableroRepository.getRecuperacionesHoyEntrenador(idEntrenador),
     tableroRepository.getSolicitudesPendientesEntrenador(idEntrenador),
-    tableroRepository.getPracticantesACargo(idEntrenador)
+    tableroRepository.getPracticantesACargo(idEntrenador),
+    tableroRepository.getDebenEntrenador(idEntrenador),
+    tableroRepository.getSugeridosEntrenador(idEntrenador)
   ]);
   
   const aceptadosPorTurno = agruparPorTurno(aceptadosHoy);
@@ -127,7 +133,9 @@ async function getTableroEntrenador(idUsuario) {
     turnosHoy: turnosConDetalle,
     recuperaciones,
     pendientes,
-    aCargo
+    aCargo,
+    deben,
+    sugeridos
   };
 }
 
@@ -135,30 +143,42 @@ async function getTableroEntrenador(idUsuario) {
  * Obtiene el tablero del practicante
  */
 async function getTableroPracticante(idUsuario) {
-  // Obtener id_practicante del usuario
-  const practicantesRepository = require('../repositories/practicantesRepository');
-  const practicante = await practicantesRepository.getPracticanteByUsuarioId(idUsuario);
-  
-  if (!practicante) {
-    return {
-      error: 'Esta sesión no tiene practicante'
-    };
+  await mantenimientoService.prepararInicio();
+  const persona = await tableroRepository.getInicioPracticante(idUsuario);
+  if (!persona) {
+    return { error: 'Esta sesión no tiene practicante.' };
   }
-  
-  const [
-    solicitudes,
-    consultas,
-    cuotaAlDia
-  ] = await Promise.all([
-    tableroRepository.getSolicitudesPracticante(practicante.id_practicante),
-    tableroRepository.getConsultasPracticante(practicante.id_practicante),
-    tableroRepository.getCuotaAlDia(practicante.id_practicante)
-  ]);
-  
+  const dia = getDiaHoy();
+  const turnos = await tableroRepository.getTurnosAceptadosPracticante(idUsuario);
+  const deHoy = turnos.filter((fila) => fila.dia === dia);
+  const tomadas = new Set(await tableroRepository.getHorasOcupadasHoy(idUsuario, dia));
+  const hechas = await tableroRepository.getRecuperacionesDeHoy(idUsuario);
+  const hoy = [];
+  for (const fijo of deHoy) {
+    const hecho = hechas.find((fila) => fila.id_turno === fijo.id_turno);
+    if (hecho) {
+      hoy.push({ ...fijo, recuperado: { hora: hecho.hora, motivo: hecho.motivo }, opciones: [] });
+      continue;
+    }
+    const despues = await tableroRepository.getTurnosPosteriores(fijo.id_turno);
+    const opciones = despues.filter(
+      (fila) => fila.cupo - fila.aceptadas + Number(fila.se_van) - Number(fila.llegan) > 0 && !tomadas.has(fila.hora)
+    );
+    hoy.push({ ...fijo, recuperado: null, opciones });
+  }
   return {
-    cuotaAlDia: Boolean(cuotaAlDia),
-    solicitudes,
-    consultas
+    dia,
+    persona: {
+      id_practicante: persona.id_practicante,
+      entrenador: persona.entrenador,
+      id_entrenador_usuario: persona.id_entrenador_usuario,
+      cuota_al_dia: Boolean(persona.cuota_al_dia),
+      adeudado: Number(persona.adeudado)
+    },
+    turnos,
+    hoy,
+    rutinas: [],
+    ejercicios: 0
   };
 }
 

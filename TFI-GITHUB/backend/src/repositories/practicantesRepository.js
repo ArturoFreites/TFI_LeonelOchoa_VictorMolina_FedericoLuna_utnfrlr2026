@@ -27,7 +27,10 @@ async function listarPracticantes() {
       p.cuota_al_dia,
       u.nombre, 
       u.correo,
-      e_usuario.nombre as nombre_entrenador
+      e_usuario.nombre as nombre_entrenador,
+      (SELECT GROUP_CONCAT(CONCAT(t.dia, ' ', TIME_FORMAT(t.hora, '%H:%i')) ORDER BY t.dia, t.hora SEPARATOR ' · ')
+        FROM SOLICITUD s JOIN TURNO t ON t.id_turno = s.id_turno
+        WHERE s.id_practicante = p.id_practicante AND s.estado IN ('aceptada', 'baja_pedida')) AS turnos
     FROM PRACTICANTE p 
     JOIN USUARIO u ON u.id_usuario = p.id_usuario
     JOIN ENTRENADOR e ON e.id_entrenador = p.id_entrenador

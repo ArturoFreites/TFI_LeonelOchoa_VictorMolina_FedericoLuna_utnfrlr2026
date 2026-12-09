@@ -6,6 +6,7 @@ const agendaRepository = require('../repositories/agendaRepository');
 const practicantesService = require('./practicantesService');
 const entrenadoresRepository = require('../repositories/entrenadoresRepository');
 const practicantesRepository = require('../repositories/practicantesRepository');
+const db = require('../config/database');
 
 /**
  * Crea una solicitud de horario (practicante)
@@ -280,6 +281,49 @@ async function getTurnosDisponiblesPracticante(idPracticante, idUsuario) {
   return turnos;
 }
 
+function diaDeHoy() {
+  return ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'][new Date().getDay()];
+}
+
+async function recuperarHorario(idUsuario, idTurno, idNuevo, motivoTexto) {
+  const motivo = String(motivoTexto || '').trim();
+  if (!Number.isInteger(idTurno) || idTurno <= 0 || !Number.isInteger(idNuevo) || idNuevo <= 0 || motivo === '' || motivo.length > 255) {
+    throw new Error('El turno seleccionado no es válido.');
+  }
+  const conexion = await db.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [fijo] = await conexion.query(
+      'SELECT s.id_practicante, t.id_entrenador, t.dia, t.hora FROM SOLICITUD s ' +
+        'JOIN TURNO t ON t.id_turno = s.id_turno JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+        'WHERE s.id_turno = ? AND s.estado IN (\'aceptada\', \'baja_pedida\') AND p.id_usuario = ? AND t.dia = ? FOR UPDATE',
+      [idTurno, idUsuario, diaDeHoy()]
+    );
+    if (fijo.length === 0) throw new Error('El turno seleccionado no es válido.');
+    const [ya] = await conexion.query(
+      'SELECT id_recuperacion FROM RECUPERACION WHERE id_practicante = ? AND id_turno = ? AND fecha = CURDATE()',
+      [fijo[0].id_practicante, idTurno]
+    );
+    if (ya.length > 0) throw new Error('Ese horario de hoy ya fue cambiado.');
+    const [nuevo] = await conexion.query(
+      'SELECT id_turno, cupo, hora FROM TURNO WHERE id_turno = ? AND id_entrenador = ? AND dia = ? AND hora > ? FOR UPDATE',
+      [idNuevo, fijo[0].id_entrenador, fijo[0].dia, fijo[0].hora]
+    );
+    if (nuevo.length === 0) throw new Error('No hay un horario más tarde.');
+    await conexion.query(
+      'INSERT INTO RECUPERACION (id_practicante, id_turno, id_turno_recuperacion, fecha, motivo) VALUES (?, ?, ?, CURDATE(), ?)',
+      [fijo[0].id_practicante, idTurno, idNuevo, motivo]
+    );
+    await conexion.commit();
+    return { aviso: 'recuperado' };
+  } catch (error) {
+    await conexion.rollback();
+    throw error;
+  } finally {
+    conexion.release();
+  }
+}
+
 module.exports = {
   solicitarHorario,
   solicitarHorarios,
@@ -292,4 +336,5 @@ module.exports = {
   rechazarBaja,
   darBaja,
   getTurnosDisponiblesPracticante,
+  recuperarHorario,
 };

@@ -11,10 +11,14 @@ const SALT_ROUNDS = 10;
  * Si la contraseña es plaintext (migración), la hashea y actualiza.
  */
 async function login(credential, password) {
-  const user = await authRepository.findUserByCredential(credential);
-  if (!user) {
-    return { success: false, message: 'Usuario o contraseña incorrectos' };
+  const filas = await authRepository.findUserByCredential(credential);
+  if (!filas || filas.length === 0) {
+    return { success: false, message: 'Usuario o contraseña no coinciden.' };
   }
+  if (filas.length > 1) {
+    return { success: false, message: 'Ese nombre corresponde a más de una persona. Entrá con el correo.' };
+  }
+  const user = filas[0];
 
   // Verificar si la contraseña está hasheada (empieza con $2b$ o $2a$ de bcrypt)
   const isHashed = user.contrasena.startsWith('$2b$') || user.contrasena.startsWith('$2a$');
@@ -36,7 +40,7 @@ async function login(credential, password) {
   }
 
   if (!passwordMatch) {
-    return { success: false, message: 'Usuario o contraseña incorrectos' };
+    return { success: false, message: 'Usuario o contraseña no coinciden.' };
   }
 
   // Éxito: retornar datos del usuario sin la contraseña

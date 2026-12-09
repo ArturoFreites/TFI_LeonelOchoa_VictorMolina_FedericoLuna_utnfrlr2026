@@ -7,6 +7,8 @@ const { requireRole } = require('../middlewares/roleCheck');
 // Rutinas
 router.post('/', requireAuth, requireRole('entrenador'), rutinasController.create);
 router.get('/', requireAuth, requireRole('entrenador'), rutinasController.list);
+router.get('/asignaciones', requireAuth, requireRole('entrenador'), rutinasController.listAsignaciones);
+router.get('/practicante/:idPracticante', requireAuth, rutinasController.listRutinasPracticante);
 router.get('/:id', requireAuth, rutinasController.getOne);
 
 // Ejercicios de rutina
@@ -17,10 +19,6 @@ router.post('/ejercicio/bajar', requireAuth, requireRole('entrenador'), rutinasC
 
 // Asignaciones
 router.post('/asignar', requireAuth, requireRole('entrenador'), rutinasController.assignRutina);
-router.get('/asignaciones', requireAuth, requireRole('entrenador'), rutinasController.listAsignaciones);
 router.post('/asignaciones/quitar', requireAuth, requireRole('entrenador'), rutinasController.removeAsignacion);
-
-// Rutinas de un practicante
-router.get('/practicante/:idPracticante', requireAuth, rutinasController.listRutinasPracticante);
 
 module.exports = router;

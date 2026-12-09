@@ -126,6 +126,7 @@ CREATE TABLE CONSULTA (
   id_entrenador INT NOT NULL,
   pregunta VARCHAR(255) NOT NULL,
   respuesta VARCHAR(255) NULL,
+  fecha DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id_consulta),
   CONSTRAINT fk_consulta_practicante
     FOREIGN KEY (id_practicante) REFERENCES PRACTICANTE (id_practicante),

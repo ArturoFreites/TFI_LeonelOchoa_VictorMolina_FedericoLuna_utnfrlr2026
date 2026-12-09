@@ -8,6 +8,8 @@ const practicantesService = require('../services/practicantesService');
  */
 async function list(req, res, next) {
   try {
+    const mantenimientoService = require('../services/mantenimientoService');
+    await mantenimientoService.soltarHorariosFijos();
     const practicantes = await practicantesService.listarPracticantes();
     res.json({ practicantes });
   } catch (error) {

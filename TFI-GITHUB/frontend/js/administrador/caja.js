@@ -12,6 +12,7 @@
       data.practicantes.forEach(p => {
         selectPracticante.innerHTML += `<option value="${p.id_practicante}">${window.api.escapeHtml(p.nombre)}</option>`;
       });
+      window.app.activarAtlasTablas();
     } catch (error) {
       console.error('Error cargando practicantes:', error);
     }
@@ -24,13 +25,16 @@
     const inputMes = document.getElementById('mes');
     if (!inputMes) return;
     
+    if (!inputMes.value) {
+      const hoy = new Date();
+      inputMes.value = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0');
+    }
     const mes = inputMes.value;
-    if (!mes) return; // No cargar si no hay mes seleccionado
     
     try {
       const data = await window.api.get(`/api/movimientos/resumen?mes=${mes}`);
       
-      const cobradoEl = document.getElementById('cobrado');
+      const cobradoEl = document.getElementById('cobros');
       const esperadoEl = document.getElementById('esperado');
       
       if (cobradoEl) cobradoEl.textContent = window.app.formatearPesos(data.cobrado);
@@ -51,11 +55,11 @@
       e.preventDefault();
       const formData = new FormData(formCobro);
       const data = Object.fromEntries(formData);
-      const aviso = document.getElementById('aviso-cobro');
+      const aviso = document.getElementById('aviso');
       
       try {
         await window.api.post('/api/movimientos/cobro', data);
-        aviso.textContent = 'Cobro registrado exitosamente';
+        aviso.textContent = 'Quedó guardado.';
         aviso.classList.remove('error');
         formCobro.reset();
         cargarResumen();

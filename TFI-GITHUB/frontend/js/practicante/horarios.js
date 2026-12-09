@@ -19,6 +19,11 @@
     invalido: 'El turno seleccionado no es válido.',
     sin_cuota: 'Falta la cuota de este mes.',
     inactivo: 'La ficha está inactiva.',
+    recuperado: 'Quedó para hoy a esa hora.',
+    sin_lugar: 'Ese horario ya no tiene lugar.',
+    sin_tarde: 'No hay un horario más tarde.',
+    ocupada: 'Esa hora ya la tenés.',
+    ya_hoy: 'Ese horario de hoy ya fue cambiado.',
     baja_pedida: 'La baja quedó pedida.',
     baja_ya: 'Esa baja ya estaba pedida.',
     sin_aceptada: 'Ese turno no está aceptado.'
@@ -28,6 +33,7 @@
     document.getElementById('aviso').textContent = avisos[avisoParam];
   }
   
+  await cargarHoy();
   await cargarTurnos();
   await cargarSolicitudes();
   
@@ -58,6 +64,60 @@
     return window.api.escapeHtml(tipo);
   }
   
+  async function cargarHoy() {
+    const hoyEl = document.getElementById('hoy');
+    if (!hoyEl) return;
+    try {
+      const data = await window.api.get('/api/tablero/practicante');
+      const hoy = data.hoy || [];
+      const esc = window.api.escapeHtml;
+      if (hoy.length === 0) {
+        hoyEl.innerHTML = '<p>Hoy no te toca un horario.</p>';
+        return;
+      }
+      let html = '';
+      for (const fijo of hoy) {
+        if (fijo.recuperado) {
+          html += '<p>' + esc(fijo.hora) + ' pasa a las ' + esc(fijo.recuperado.hora) + '. ' + esc(fijo.recuperado.motivo) + '</p>';
+          continue;
+        }
+        const opciones = fijo.opciones || [];
+        if (opciones.length === 0) {
+          html += '<p>' + esc(fijo.hora) + '. No hay un horario más tarde.</p>';
+          continue;
+        }
+        let opts = '';
+        for (const fila of opciones) {
+          opts += '<option value="' + fila.id_turno + '">' + esc(fila.hora) + '</option>';
+        }
+        html +=
+          '<form class="form-recuperar">' +
+          '<input type="hidden" name="id_turno" value="' + fijo.id_turno + '">' +
+          '<p>' + esc(fijo.hora) + '. ' + esc(fijo.entrenador) + '</p>' +
+          '<p><label for="motivo-' + fijo.id_turno + '">Motivo</label>' +
+          '<input id="motivo-' + fijo.id_turno + '" name="motivo" type="text" maxlength="255" required></p>' +
+          '<p><label for="hora-' + fijo.id_turno + '">Horario</label>' +
+          '<select id="hora-' + fijo.id_turno + '" name="id_turno_recuperacion">' + opts + '</select></p>' +
+          '<button type="submit">Recuperar</button></form>';
+      }
+      hoyEl.innerHTML = html;
+      hoyEl.querySelectorAll('.form-recuperar').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const cuerpo = Object.fromEntries(new FormData(form));
+          try {
+            await window.api.post('/api/solicitudes/recuperar', cuerpo);
+            window.location.href = 'horarios.html?aviso=recuperado';
+          } catch (error) {
+            document.getElementById('aviso').textContent = error.message;
+          }
+        });
+      });
+    } catch (error) {
+      hoyEl.innerHTML = '<p>Hoy no te toca un horario.</p>';
+    }
+  }
+
   async function cargarTurnos() {
     try {
       const data = await window.api.get('/api/solicitudes/turnos-disponibles');
@@ -185,7 +245,7 @@
         html += `<tr>
           <td>${window.api.escapeHtml(s.dia || '-')}</td>
           <td>${window.api.escapeHtml(s.hora || '-')}</td>
-          <td>${window.api.escapeHtml(s.nombre_entrenador || '-')}</td>
+          <td>${window.api.escapeHtml(s.entrenador || '')}</td>
           <td>${window.api.escapeHtml(estadoTexto)}</td>
           <td>${bajaHtml}</td>
         </tr>`;

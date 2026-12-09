@@ -48,8 +48,7 @@ async function cargarTablero() {
     if (data.morosos.length === 0) {
       tablaMorosos += '<tr><td colspan="2">Nadie debe la cuota de este mes.</td></tr>';
     } else {
-      for (let i = 0; i < Math.min(data.morosos.length, 10); i++) {
-        const fila = data.morosos[i];
+      for (const fila of data.morosos) {
         tablaMorosos += `<tr><td>${window.api.escapeHtml(fila.nombre)}</td><td>${window.api.escapeHtml(fila.estado)}</td></tr>`;
       }
     }
@@ -62,7 +61,7 @@ async function cargarTablero() {
     } else {
       for (const turno of data.turnosHoy) {
         const nombres = turno.aceptados.length > 0 ? turno.aceptados.join(', ') : 'Nadie';
-        const tipo = turno.tipo === 'libre' ? 'Libre' : 'Con entrenador';
+        const tipo = window.app.tipoDeTurno(turno.tipo);
         tablaHoy += `<tr>
           <td>${window.api.escapeHtml(turno.hora)}</td>
           <td>${window.api.escapeHtml(turno.entrenador)}</td>
@@ -77,7 +76,7 @@ async function cargarTablero() {
     // Tabla de recuperaciones
     let tablaRecuperaciones = '';
     if (data.recuperaciones && data.recuperaciones.length > 0) {
-      tablaRecuperaciones = '<h2>Recuperaciones de hoy</h2><table><thead><tr><th>Nombre</th><th>Desde</th><th>Hasta</th><th>Motivo</th></tr></thead><tbody>';
+      tablaRecuperaciones = '<h2>Recuperaciones de hoy</h2><table><thead><tr><th>Practicante</th><th>De</th><th>A</th><th>Motivo</th></tr></thead><tbody>';
       for (const r of data.recuperaciones) {
         tablaRecuperaciones += `<tr>
           <td>${window.api.escapeHtml(r.nombre)}</td>
@@ -116,10 +115,9 @@ async function renderizarChat(chatAbierto, buscar) {
   if (!container) return;
   
   try {
-    let html = '<section id="chat"><h2>Chat</h2>';
+    let html = '<section id="chat" data-ruta-menu="/administrador/menu.html" data-param-chat="chat"><h2>Chat</h2>';
     
-    // Formulario de búsqueda
-    html += `<form class="buscar-chat" method="get" autocomplete="off">
+    html += `<form class="buscar-chat" method="get" action="/administrador/menu.html#chat" autocomplete="off">
       <p><label for="buscar-chat">Buscar por nombre</label>
       <input id="buscar-chat" name="buscar" type="search" maxlength="120" value="${window.api.escapeHtml(buscar)}" autocomplete="off"></p>
     </form>
@@ -191,6 +189,7 @@ async function renderizarChat(chatAbierto, buscar) {
     
     html += '</section>';
     container.innerHTML = html;
+    window.app.activarAtlasTablas();
     
     // Event listeners
     const formEnviar = document.getElementById('form-enviar-mensaje');
