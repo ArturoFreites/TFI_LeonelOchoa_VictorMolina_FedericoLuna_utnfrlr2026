@@ -28,6 +28,7 @@
     document.getElementById('aviso').textContent = avisos[avisoParam];
   }
   
+  await cargarHoy();
   await cargarTurnos();
   await cargarSolicitudes();
   
@@ -58,6 +59,24 @@
     return window.api.escapeHtml(tipo);
   }
   
+  async function cargarHoy() {
+    const hoyEl = document.getElementById('hoy');
+    if (!hoyEl) return;
+    try {
+      const data = await window.api.get('/api/tablero/practicante');
+      const hoy = data.hoy || [];
+      if (hoy.length === 0) {
+        hoyEl.innerHTML = '<p>Hoy no te toca un horario.</p>';
+        return;
+      }
+      hoyEl.innerHTML = hoy.map((fila) =>
+        '<p>' + window.api.escapeHtml(fila.hora) + '. ' + window.api.escapeHtml(fila.entrenador) + '</p>'
+      ).join('');
+    } catch (error) {
+      hoyEl.innerHTML = '<p>Hoy no te toca un horario.</p>';
+    }
+  }
+
   async function cargarTurnos() {
     try {
       const data = await window.api.get('/api/solicitudes/turnos-disponibles');

@@ -44,10 +44,14 @@ async function getTotalCobradoMes() {
  * Obtiene el monto esperado de practicantes activos
  */
 async function getMontoEsperadoActivos() {
-  const cuota = 15000; // CUOTA del seed original
-  const query = `SELECT COUNT(*) AS n FROM PRACTICANTE WHERE estado = 'activo'`;
+  const query = `
+    SELECT COALESCE(SUM((
+      SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante
+      AND m.tipo = 'cobro' AND m.monto > 0 ORDER BY m.fecha DESC, m.id_movimiento DESC LIMIT 1
+    )), 0) AS esperado FROM PRACTICANTE p WHERE p.estado = 'activo'
+  `;
   const [rows] = await db.query(query);
-  return rows[0].n * cuota;
+  return Number(rows[0].esperado);
 }
 
 /**
@@ -249,10 +253,9 @@ async function getConsultasPracticante(idPracticante) {
   const query = `
     SELECT 
       c.id_consulta,
-      c.consulta,
+      c.pregunta,
       c.respuesta,
-      c.fecha_consulta,
-      c.fecha_respuesta
+      c.fecha
     FROM CONSULTA c
     WHERE c.id_practicante = ?
     ORDER BY c.id_consulta DESC
@@ -271,6 +274,53 @@ async function getCuotaAlDia(idPracticante) {
   return rows[0]?.cuota_al_dia || 0;
 }
 
+async function getDebenEntrenador(idEntrenador) {
+  const [rows] = await db.query(
+    'SELECT u.nombre FROM PRACTICANTE p JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+      'WHERE p.id_entrenador = ? AND NOT EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
+      'AND m.tipo = \'cobro\' AND m.monto > 0 AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
+      'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) ORDER BY u.nombre',
+    [idEntrenador]
+  );
+  return rows;
+}
+
+async function getSugeridosEntrenador(idEntrenador) {
+  const [rows] = await db.query(
+    'SELECT u.id_usuario, u.nombre FROM PRACTICANTE p JOIN USUARIO u ON u.id_usuario = p.id_usuario ' +
+      'WHERE p.id_entrenador = ? ORDER BY u.nombre',
+    [idEntrenador]
+  );
+  return rows;
+}
+
+async function getInicioPracticante(idUsuario) {
+  const [persona] = await db.query(
+    'SELECT p.id_practicante, up.nombre AS practicante, ue.id_usuario AS id_entrenador_usuario, ue.nombre AS entrenador, EXISTS (SELECT 1 FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante ' +
+      'AND m.tipo = \'cobro\' AND m.monto > 0 AND m.fecha >= DATE_FORMAT(CURDATE(), \'%Y-%m-01\') ' +
+      'AND m.fecha < DATE_ADD(DATE_FORMAT(CURDATE(), \'%Y-%m-01\'), INTERVAL 1 MONTH)) AS cuota_al_dia, ' +
+      'COALESCE((SELECT m.monto FROM MOVIMIENTO m WHERE m.id_practicante = p.id_practicante AND m.tipo = \'cobro\' ' +
+      'ORDER BY m.fecha DESC, m.id_movimiento DESC LIMIT 1), 0) AS adeudado ' +
+      'FROM PRACTICANTE p JOIN USUARIO up ON up.id_usuario = p.id_usuario ' +
+      'JOIN ENTRENADOR e ON e.id_entrenador = p.id_entrenador ' +
+      'JOIN USUARIO ue ON ue.id_usuario = e.id_usuario WHERE p.id_usuario = ?',
+    [idUsuario]
+  );
+  return persona[0] || null;
+}
+
+async function getTurnosAceptadosPracticante(idUsuario) {
+  const [rows] = await db.query(
+    'SELECT t.id_turno, t.dia, TIME_FORMAT(t.hora, \'%H:%i\') AS hora, t.tipo, u.nombre AS entrenador FROM SOLICITUD s ' +
+      'JOIN TURNO t ON t.id_turno = s.id_turno JOIN ENTRENADOR e ON e.id_entrenador = t.id_entrenador ' +
+      'JOIN USUARIO u ON u.id_usuario = e.id_usuario JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante ' +
+      'WHERE p.id_usuario = ? AND s.estado IN (\'aceptada\', \'baja_pedida\') ' +
+      'ORDER BY FIELD(t.dia, \'lunes\', \'martes\', \'miercoles\', \'jueves\', \'viernes\', \'sabado\', \'domingo\'), t.hora',
+    [idUsuario]
+  );
+  return rows;
+}
+
 module.exports = {
   getPracticantesMorosos,
   getTotalCobradoMes,
@@ -287,4 +337,8 @@ module.exports = {
   getSolicitudesPracticante,
   getConsultasPracticante,
   getCuotaAlDia,
+  getDebenEntrenador,
+  getSugeridosEntrenador,
+  getInicioPracticante,
+  getTurnosAceptadosPracticante,
 };

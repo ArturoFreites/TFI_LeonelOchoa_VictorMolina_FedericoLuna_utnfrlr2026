@@ -1,12 +1,14 @@
-(async function() {
-  const user = await window.app.init('practicante');
-  if (!user) return;
-  
+/**
+ * Inicio del practicante, con el mismo armado que el original.
+ */
+(async function () {
+  const iniciado = await window.app.init('practicante');
+  if (!iniciado) return;
+
   const urlParams = new URLSearchParams(window.location.search);
-  const chatParam = Number(urlParams.get('chat'));
+  const chatParam = Number(urlParams.get('chat')) || 0;
   const buscarParam = urlParams.get('buscar') || '';
   const avisoParam = urlParams.get('aviso');
-  
   const avisos = {
     enviada: 'El mensaje quedó guardado.',
     invalida: 'El mensaje debe contener entre 1 y 255 caracteres.',
@@ -16,158 +18,101 @@
     enviado: 'El mensaje quedó guardado.',
     vacio: 'Falta el mensaje.'
   };
-  
-  // Cargar información del practicante
-  await cargarDashboard(user);
-  await renderizarChat(chatParam, buscarParam);
-  
-  if (avisoParam && avisos[avisoParam] && document.getElementById('aviso-chat')) {
-    document.getElementById('aviso-chat').textContent = avisos[avisoParam];
-  }
-  
-  async function cargarDashboard(user) {
-    const container = document.getElementById('tablero');
-    
-    try {
-      const practicante = await window.api.get('/api/practicantes/' + user.id_usuario);
-      
-      let html = '<section>';
-      html += `<h2>Estado</h2>`;
-      html += `<p>Cuota al día: <strong>${practicante.cuota_al_dia ? 'Sí' : 'No'}</strong></p>`;
-      html += `<p>Estado: <strong>${practicante.estado}</strong></p>`;
-      html += '</section>';
-      
-      const solicitudes = await window.api.get('/api/solicitudes/practicante?estado=aceptada');
-      html += '<section><h2>Mis horarios</h2>';
-      if (solicitudes.solicitudes && solicitudes.solicitudes.length > 0) {
-        html += '<ul>';
-        solicitudes.solicitudes.forEach(s => {
-          html += `<li>${s.dia} ${s.hora}</li>`;
-        });
-        html += '</ul>';
-      } else {
-        html += '<p>No tienes horarios aceptados</p>';
-      }
-      html += '</section>';
-      
-      html += '<div id="conversaciones"></div>';
-      
-      container.innerHTML = html;
-    } catch (error) {
-      container.innerHTML = '<p>Error cargando información</p>';
+
+  const tablero = document.getElementById('tablero');
+  if (!tablero) return;
+  const esc = window.api.escapeHtml;
+
+  try {
+    const data = await window.api.get('/api/tablero/practicante');
+    if (data.error) {
+      tablero.innerHTML = '<h1>Inicio</h1><p>' + esc(data.error) + '</p>';
+      return;
     }
+
+    const persona = data.persona;
+    const hoy = data.hoy || [];
+    const turnos = data.turnos || [];
+    let filasHoy = '';
+    if (hoy.length === 0) filasHoy = '<tr><td colspan="3">Hoy no tenés un turno aceptado.</td></tr>';
+    else {
+      for (const fila of hoy) {
+        filasHoy += '<tr><td>' + esc(fila.hora) + '</td><td>' + esc(fila.tipo) + '</td><td>' + esc(fila.entrenador) + '</td></tr>';
+      }
+    }
+    let filasSemana = '';
+    if (turnos.length === 0) filasSemana = '<tr><td colspan="5">No hay turnos aceptados.</td></tr>';
+    else {
+      for (const fila of turnos) {
+        filasSemana += '<tr><td>' + esc(fila.dia) + '</td><td>' + esc(fila.hora) + '</td><td>' + esc(fila.tipo) + '</td><td>' +
+          esc(fila.entrenador) + '</td><td>' + (fila.dia === data.dia ? 'Hoy' : '') + '</td></tr>';
+      }
+    }
+
+    const debe = persona.cuota_al_dia ? 0 : persona.adeudado;
+    const aviso = avisos[avisoParam] || '';
+    tablero.innerHTML =
+      '<h1>Inicio</h1>' +
+      '<div class="cifras">' +
+      '<div class="cifra"><strong>' + window.app.formatearPesos(debe) + '</strong><span>Debe</span></div>' +
+      '<div class="cifra"><strong>' + hoy.length + '</strong><span>clases hoy</span></div>' +
+      '<div class="cifra"><strong>' + turnos.length + '</strong><span>turnos aceptados</span></div>' +
+      '<div class="cifra"><strong>' + (data.ejercicios || 0) + '</strong><span>ejercicios de la rutina</span></div>' +
+      '</div>' +
+      '<p>Entrenador: ' + esc(persona.entrenador) + '.</p>' +
+      '<p id="aviso">' + esc(aviso) + '</p>' +
+      '<h2>Hoy</h2>' +
+      '<table><thead><tr><th>Hora</th><th>Tipo</th><th>Entrenador</th></tr></thead><tbody id="lista-horarios-hoy">' + filasHoy + '</tbody></table>' +
+      '<h2>Semana</h2>' +
+      '<table><thead><tr><th>Día</th><th>Hora</th><th>Tipo</th><th>Entrenador</th><th>Hoy</th></tr></thead><tbody id="lista-horarios-semana">' + filasSemana + '</tbody></table>' +
+      '<h2>Rutina asignada</h2>' +
+      '<p>No hay una rutina asignada.</p>' +
+      '<h2>Esta semana</h2>' +
+      '<p>Esta semana no hay ejercicios anotados.</p>' +
+      '<div id="conversaciones"></div>';
+
+    await renderizarChat(chatParam, buscarParam, [{
+      id_usuario: persona.id_entrenador_usuario,
+      nombre: persona.entrenador
+    }]);
+  } catch (error) {
+    tablero.innerHTML = '<h1>Inicio</h1><p>No se pudo leer la base.</p>';
   }
-  
-  async function renderizarChat(chatAbierto, buscar) {
+
+  async function renderizarChat(chatAbierto, buscar, sugeridos) {
     const container = document.getElementById('conversaciones');
     if (!container) return;
-    
-    try {
-      let html = '<section id="chat"><h2>Chat</h2>';
-      
-      html += `<form class="buscar-chat" method="get" autocomplete="off">
-        <p><label for="buscar-chat">Buscar por nombre</label>
-        <input id="buscar-chat" name="buscar" type="search" maxlength="120" value="${window.api.escapeHtml(buscar)}" autocomplete="off"></p>
-      </form>
-      <div id="resultado-buscar">`;
-      
-      if (buscar.trim()) {
-        const usuarios = await window.api.get(`/api/usuarios/buscar?q=${encodeURIComponent(buscar)}`);
-        if (usuarios.usuarios && usuarios.usuarios.length > 0) {
-          html += '<nav class="chats chats-iniciar" aria-label="Resultado de la búsqueda">';
-          for (const u of usuarios.usuarios) {
-            const actual = u.id_usuario === chatAbierto ? ' aria-current="page"' : '';
-            html += `<a href="?chat=${u.id_usuario}#chat"${actual}>
-              <span>${window.api.escapeHtml(u.nombre)}</span>
-              <span class="iniciar-chat">Iniciar</span>
-            </a>`;
-          }
-          html += '</nav>';
-        } else {
-          html += '<p>No hay nadie con ese nombre.</p>';
-        }
-      }
-      html += '</div>';
-      
-      const data = await window.api.get('/api/mensajes');
-      const conversaciones = data.conversaciones || [];
-      
-      html += '<h3 class="chats-titulo">Chats iniciados</h3>';
-      if (conversaciones.length === 0) {
-        html += '<p>Todavía no hay chats iniciados.</p>';
-      } else {
-        html += '<nav class="chats chats-lista" id="lista-chats-iniciados" aria-label="Chats iniciados">';
-        for (const conv of conversaciones) {
-          const actual = conv.id_otro_usuario === chatAbierto ? ' aria-current="page"' : '';
-          html += `<a class="chat-item" href="?chat=${conv.id_otro_usuario}#chat"${actual} data-nombre="${window.api.escapeHtml(conv.nombre_otro_usuario.toLowerCase())}">${window.api.escapeHtml(conv.nombre_otro_usuario)}</a>`;
-        }
-        html += '</nav>';
-      }
-      
-      if (chatAbierto > 0) {
-        const dataMensajes = await window.api.get(`/api/mensajes/${chatAbierto}`);
-        const mensajes = dataMensajes.mensajes || [];
-        const nombre = conversaciones.find(c => c.id_otro_usuario === chatAbierto)?.nombre_otro_usuario || 'Usuario';
-        
-        html += `<div class="chat-abierto">
-          <p class="chat-titulo">${window.api.escapeHtml(nombre)}</p>
-          <p id="aviso-chat"></p>`;
-        
-        for (const m of mensajes) {
-          html += `<div class="charla"><div class="mensaje">
-            <p class="quien">${window.api.escapeHtml(m.nombre_autor)}</p>
-            <p>${window.api.escapeHtml(m.texto)}</p>
-            <div class="acciones">
-              <form method="post" data-id-mensaje="${m.id_mensaje}" data-id-usuario="${chatAbierto}" class="form-borrar-mensaje">
-                <button class="borrar" type="submit">Borrar</button>
-              </form>
-            </div>
-          </div></div>`;
-        }
-        
-        html += `<form method="post" id="form-enviar-mensaje" data-id-usuario="${chatAbierto}">
-          <p><label for="texto-chat">Mensaje</label>
-          <input id="texto-chat" name="texto" type="text" maxlength="255" required></p>
-          <p class="pedir-semana"><button type="submit">Enviar</button></p>
-        </form></div>`;
-      }
-      
-      html += '</section>';
-      container.innerHTML = html;
-      
-      const formEnviar = document.getElementById('form-enviar-mensaje');
-      if (formEnviar) {
-        formEnviar.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const texto = formEnviar.querySelector('[name="texto"]').value;
-          const idUsuario = Number(formEnviar.dataset.idUsuario);
-          
-          try {
-            await window.api.post('/api/mensajes', { id_destinatario: idUsuario, texto });
-            window.location.href = `?chat=${idUsuario}&aviso=enviado#chat`;
-          } catch (error) {
-            alert('Error: ' + error.message);
-          }
-        });
-      }
-      
-      document.querySelectorAll('.form-borrar-mensaje').forEach(form => {
-        form.addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const idMensaje = Number(form.dataset.idMensaje);
-          const idUsuario = Number(form.dataset.idUsuario);
-          
-          try {
-            await window.api.delete(`/api/mensajes/${idMensaje}`);
-            window.location.href = `?chat=${idUsuario}&aviso=borrada#chat`;
-          } catch (error) {
-            alert('Error: ' + error.message);
-          }
-        });
-      });
-    } catch (error) {
-      console.error('Error renderizando chat:', error);
-      container.innerHTML = '<p>Error al cargar el chat</p>';
+    let html = '<section id="chat" data-ruta-menu="/practicante/menu.html" data-param-chat="chat"><h2>Chat</h2>';
+    html += '<form class="buscar-chat" method="get" action="/practicante/menu.html#chat" autocomplete="off">' +
+      '<p><label for="buscar-chat">Buscar por nombre</label>' +
+      '<input id="buscar-chat" name="buscar" type="search" maxlength="120" value="' + esc(buscar) + '" autocomplete="off"></p></form>' +
+      '<div id="resultado-buscar"></div>';
+
+    const data = await window.api.get('/api/mensajes');
+    const iniciados = (data.conversaciones || []).map((c) => ({
+      id_usuario: c.id_otro_usuario,
+      nombre: c.nombre_otro_usuario
+    }));
+    const listaChats = [];
+    for (const fila of sugeridos.concat(iniciados)) {
+      const id = Number(fila.id_usuario);
+      if (!id || listaChats.some((item) => item.id_usuario === id)) continue;
+      listaChats.push({ id_usuario: id, nombre: fila.nombre });
     }
+    listaChats.sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es', { sensitivity: 'base' }));
+    html += '<h3 class="chats-titulo">Chats iniciados</h3>';
+    if (listaChats.length === 0) html += '<p>Todavía no hay chats iniciados.</p>';
+    else {
+      html += '<nav class="chats chats-lista" id="lista-chats-iniciados" aria-label="Chats iniciados">';
+      for (const fila of listaChats) {
+        const actual = fila.id_usuario === chatAbierto ? ' aria-current="page"' : '';
+        html += '<a class="chat-item" href="?chat=' + fila.id_usuario + '#chat"' + actual +
+          ' data-nombre="' + esc(String(fila.nombre).toLowerCase()) + '">' + esc(fila.nombre) + '</a>';
+      }
+      html += '</nav>';
+    }
+    html += '</section>';
+    container.innerHTML = html;
+    window.app.activarAtlasTablas();
   }
 })();

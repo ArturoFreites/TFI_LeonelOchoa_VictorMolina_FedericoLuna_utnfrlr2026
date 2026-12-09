@@ -19,11 +19,10 @@ async function findUserByCredential(credential) {
     FROM USUARIO u
     LEFT JOIN PRACTICANTE p ON u.id_usuario = p.id_usuario
     LEFT JOIN ENTRENADOR e ON u.id_usuario = e.id_usuario
-    WHERE u.correo = ? OR u.nombre = ? 
-    LIMIT 1`,
+    WHERE u.correo = ? OR u.nombre = ?`,
     [credential, credential]
   );
-  return rows[0] || null;
+  return rows;
 }
 
 /**
