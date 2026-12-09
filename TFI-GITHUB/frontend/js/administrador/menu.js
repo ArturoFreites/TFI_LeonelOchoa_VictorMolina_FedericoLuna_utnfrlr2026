@@ -1,9 +1,8 @@
 /**
- * Menú principal del administrador con chat
+ * Menú principal del administrador - Idéntico al original
  */
 
 (async function () {
-  // Verificar rol
   const iniciado = await window.app.init('administrador');
   if (!iniciado) return;
 
@@ -19,8 +18,8 @@
     borrada: 'El mensaje quedó borrado.'
   };
   
-  // Cargar resumen del mes
-  cargarResumen();
+  // Cargar tablero completo
+  await cargarTablero();
 
   // Cargar y renderizar el chat
   await renderizarChat(chatParam, buscarParam);
@@ -30,18 +29,85 @@
   }
 })();
 
-async function cargarResumen() {
+async function cargarTablero() {
   try {
-    const hoy = new Date();
-    const mes = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`;
-    const data = await window.api.get(`/api/movimientos/resumen?mes=${mes}`);
-
-    document.getElementById('cobrado').textContent = window.app.formatearPesos(data.cobrado);
-    document.getElementById('esperado').textContent = window.app.formatearPesos(data.esperado);
-    document.getElementById('resumen-cargando').style.display = 'none';
-    document.getElementById('resumen-contenido').style.display = 'block';
+    const data = await window.api.get('/api/tablero/admin');
+    
+    // Renderizar cifras
+    const cifrasHtml = `
+      <div class="cifras">
+        <div class="cifra"><strong>${window.app.formatearPesos(data.cifras.esperado)}</strong><span>esperado</span></div>
+        <div class="cifra"><strong>${window.app.formatearPesos(data.cifras.cobrado)}</strong><span>cobrado</span></div>
+        <div class="cifra"><strong>${data.cifras.deben}</strong><span>deben la cuota</span></div>
+        <div class="cifra"><strong>${data.cifras.pendientes}</strong><span>pedidos pendientes</span></div>
+      </div>
+    `;
+    
+    // Tabla de morosos (paginar de 10 en 10)
+    let tablaMorosos = '<h2>Deben la cuota</h2><table><thead><tr><th>Nombre</th><th>Estado</th></tr></thead><tbody id="lista-deben">';
+    if (data.morosos.length === 0) {
+      tablaMorosos += '<tr><td colspan="2">Nadie debe la cuota de este mes.</td></tr>';
+    } else {
+      for (let i = 0; i < Math.min(data.morosos.length, 10); i++) {
+        const fila = data.morosos[i];
+        tablaMorosos += `<tr><td>${window.api.escapeHtml(fila.nombre)}</td><td>${window.api.escapeHtml(fila.estado)}</td></tr>`;
+      }
+    }
+    tablaMorosos += '</tbody></table>';
+    
+    // Tabla de clases de hoy
+    let tablaHoy = `<h2>Clases de hoy</h2><p>Día: ${window.api.escapeHtml(data.dia)}.</p><table><thead><tr><th>Hora</th><th>Entrenador</th><th>Tipo</th><th>Aceptados</th><th>Lugares</th></tr></thead><tbody id="lista-clases-hoy">`;
+    if (data.turnosHoy.length === 0) {
+      tablaHoy += '<tr><td colspan="5">Hoy no hay turnos.</td></tr>';
+    } else {
+      for (const turno of data.turnosHoy) {
+        const nombres = turno.aceptados.length > 0 ? turno.aceptados.join(', ') : 'Nadie';
+        const tipo = turno.tipo === 'libre' ? 'Libre' : 'Con entrenador';
+        tablaHoy += `<tr>
+          <td>${window.api.escapeHtml(turno.hora)}</td>
+          <td>${window.api.escapeHtml(turno.entrenador)}</td>
+          <td>${tipo}</td>
+          <td>${window.api.escapeHtml(nombres)}</td>
+          <td>${turno.lugares}</td>
+        </tr>`;
+      }
+    }
+    tablaHoy += '</tbody></table>';
+    
+    // Tabla de recuperaciones
+    let tablaRecuperaciones = '';
+    if (data.recuperaciones && data.recuperaciones.length > 0) {
+      tablaRecuperaciones = '<h2>Recuperaciones de hoy</h2><table><thead><tr><th>Nombre</th><th>Desde</th><th>Hasta</th><th>Motivo</th></tr></thead><tbody>';
+      for (const r of data.recuperaciones) {
+        tablaRecuperaciones += `<tr>
+          <td>${window.api.escapeHtml(r.nombre)}</td>
+          <td>${window.api.escapeHtml(r.desde)}</td>
+          <td>${window.api.escapeHtml(r.hasta)}</td>
+          <td>${window.api.escapeHtml(r.motivo)}</td>
+        </tr>`;
+      }
+      tablaRecuperaciones += '</tbody></table>';
+    }
+    
+    // Insertar todo en el tablero
+    const tablero = document.getElementById('tablero');
+    if (tablero) {
+      tablero.innerHTML = `
+        <h1>Inicio</h1>
+        ${cifrasHtml}
+        <p id="aviso"></p>
+        ${tablaMorosos}
+        ${tablaHoy}
+        ${tablaRecuperaciones}
+        <div id="conversaciones"></div>
+      `;
+    }
   } catch (error) {
-    document.getElementById('resumen-cargando').textContent = 'Error al cargar resumen';
+    console.error('Error cargando tablero:', error);
+    const tablero = document.getElementById('tablero');
+    if (tablero) {
+      tablero.innerHTML = '<p>Error al cargar el tablero</p>';
+    }
   }
 }
 
