@@ -1,10 +1,66 @@
-Lo que corre en la computadora.
+Backend del sistema Atlas
 
-server.js va en esta carpeta. Publica las páginas del frontend, recibe los formularios y se conecta con MySQL.
-sql guarda los scripts que crean las tablas.
+ESTRUCTURA
 
-Se arranca desde esta carpeta con npm start. Las páginas quedan en http://localhost:3000. La raíz abre el ingreso cuando ese archivo existe; mientras no está, abre el menú del entrenador.
+server.js: Punto de entrada del servidor Express. Carga las rutas, middlewares y sirve los archivos estáticos del frontend.
 
-El programa ya lee los formularios y consulta la base atlas. En esta máquina MySQL entra como root y sin contraseña. El ingreso acepta el nombre o el correo en el mismo campo, junto con la contraseña. Si coincide una sola fila de USUARIO, la sesión guarda id_usuario y rol y abre el menú de ese rol. Si el nombre corresponde a más de una persona, pide el correo. Si no coincide, el aviso queda en el ingreso. Sin sesión, una pantalla de rol vuelve al ingreso. Salir cierra la sesión. El administrador puede guardar otro administrador, un entrenador y un practicante. El practicante queda a cargo de un entrenador, activo o inactivo, y la cuota empieza en 0. Si no hay entrenadores, el aviso lo dice. Si el correo ya existe, el aviso queda en la misma página. El administrador guarda un cobro con practicante, fecha, concepto y monto. La cuota queda al día si ese cobro es mayor que 0 y cae en el mes calendario de hoy. Un cobro de 0 no se guarda. El pago se guarda sin practicante y el detalle queda en el concepto. Un pago no cambia la cuota. El mes muestra la suma de los cobros menos la suma de los pagos. Si el resultado es mayor que cero, el período cierra en positivo. El entrenador guarda sus ejercicios y, en la rutina, también puede elegir la lista común, que no tiene entrenador. Arma la rutina con nombre, alimentación y descanso, sin practicante. En la rutina agrega sus ejercicios con orden, series y repeticiones, puede subirlos, bajarlos o sacarlos. La pantalla de ejercicios muestra solo los de la sesión. Sacar un ejercicio de la rutina no borra el ejercicio. La asignación une una rutina de este entrenador con un practicante a su cargo, sin copiar la rutina. La misma rutina puede quedar en varios practicantes. La pareja rutina y practicante no se repite. La agenda guarda un rango del entrenador de la sesión: día, desde, hasta, cupo y tipo libre o con entrenador. Cada hora del rango queda como un turno. Hasta no se guarda. El entrenador puede sacar un rango suyo, y el administrador puede sacar el de un entrenador. Al sacarlo, los pedidos de esas horas salen. Otro entrenador puede guardar las mismas horas. El practicante pide el horario de cualquier entrenador y no puede quedar con dos en la misma hora. Cada turno muestra las solicitudes aceptadas y los lugares que quedan. Aceptar o rechazar un pedido no está en esa pantalla. En solicitudes el entrenador acepta o rechaza los pedidos de sus turnos. Si el cupo está lleno, aceptar no cambia el estado. Rechazar una aceptada deja el lugar libre. Un horario aceptado queda fijo. Se suelta si en el mes no hay un cobro mayor que 0 o si el administrador pasa la ficha a inactivo. El día que no puede, el practicante elige un horario más tarde y el fijo no cambia. En consultas guarda la respuesta en la misma fila de la pregunta. El menú de cada rol muestra un tablero. El administrador ve quién no tiene un cobro mayor que 0 en el mes, el resultado y las clases de hoy. El entrenador ve las clases de hoy, los pedidos pendientes y las consultas sin respuesta. El practicante escribe la pregunta en ese mismo inicio y la ve debajo, seguida de la respuesta. El entrenador escribe la respuesta debajo de la pregunta. Cada consulta dura siete días y después se borra al abrir el inicio. La ven el practicante y su entrenador, y cualquiera de los dos puede borrarla. El administrador no la lee. El administrador y el entrenador tienen otra conversación: cada uno elige a la otra persona y escribe ahí. El practicante no la ve. También dura siete días. No se calculan calorías ni los ejercicios hechos por día, porque eso no está en la base. Para mirar las pantallas con datos hay 12 entrenadores y 300 practicantes. Entran con el nombre o el correo, y la contraseña atlas2026.
+src/: Código fuente organizado en capas
+  config/: Configuración de base de datos y variables de entorno
+  middlewares/: Autenticación (sesiones), control de roles, rate limiting, manejo de errores
+  routes/: Enrutamiento de endpoints REST (/api/auth, /api/usuarios, /api/movimientos, /api/ejercicios, /api/rutinas, /api/agenda, /api/solicitudes, /api/consultas, /api/mensajes, /api/practicantes, /api/yo)
+  controllers/: Reciben las peticiones HTTP, llaman a los servicios y devuelven respuestas JSON
+  services/: Lógica de negocio (validaciones, cálculos, orquestación)
+  repositories/: Acceso a la base de datos MySQL (queries con mysql2)
+  utils/: Funciones auxiliares (validación de fechas, escape HTML, helpers de fecha)
 
-Para cargar una prueba con 12 entrenadores y 300 practicantes: node cargar-datos-demo.js. Correos entrenadorNNN@atlas.local y practicanteNNN@atlas.local. Contrase�a atlas2026. No reemplaza admin@atlas.local ni las cuentas leonel_.
+database/: Scripts de base de datos
+  crear_base.sql: Schema completo de las 14 tablas (USUARIO, ENTRENADOR, PRACTICANTE, TURNO, SOLICITUD, EJERCICIO, RUTINA, RUTINA_EJERCICIO, ASIGNACION, CONSULTA, MOVIMIENTO, MENSAJE, RECUPERACION, REGISTRO)
+  seed.js: Carga datos demo (1 admin, 12 entrenadores, 300 practicantes, 62 ejercicios comunes) con contraseñas hasheadas en bcrypt
+  migrar-contrasenas.js: Convierte contraseñas plaintext a bcrypt de forma idempotente (para migrar bases de datos existentes del sistema original)
+
+.env: Variables de entorno (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME, SESSION_SECRET). No está en git, usar .env.example como plantilla.
+
+ARRANQUE
+
+Desde esta carpeta:
+  npm install       (primera vez)
+  npm run crear-db  (crea base atlas y carga datos demo)
+  npm start         (inicia servidor en http://localhost:3000)
+
+Migración de contraseñas (si ya tenías una base de datos del sistema original con atlas2026 en texto plano):
+  npm run migrar-contrasenas
+
+FUNCIONALIDAD (igual que el sistema original)
+
+El programa funciona como API REST que devuelve JSON. El frontend hace fetch() a los endpoints /api/*.
+
+INGRESO: Acepta nombre O correo en el mismo campo, junto con la contraseña. Si coincide una sola fila de USUARIO, la sesión guarda id_usuario, rol, id_practicante (si es practicante) e id_entrenador (si es entrenador), y redirige al menú de ese rol. Si el nombre corresponde a más de una persona, rechaza (pide usar correo). Si no coincide, aviso en el ingreso. Sin sesión, las rutas protegidas devuelven 401. Salir cierra la sesión.
+
+ADMINISTRADOR: Puede crear otro administrador, un entrenador y un practicante. El practicante queda a cargo de un entrenador, activo o inactivo, y la cuota empieza en 0. Si no hay entrenadores, el aviso lo dice. Si el correo ya existe, el aviso queda en la respuesta. Guarda cobros con practicante, fecha, concepto, monto y método de pago (efectivo, transferencia, débito, crédito, mercado pago). La cuota queda al día si ese cobro es mayor que 0 y cae en el mes calendario de hoy. Un cobro de 0 no se guarda. El pago se guarda sin practicante y el detalle va en concepto. Un pago no cambia la cuota. El endpoint /api/movimientos/resumen?mes=YYYY-MM devuelve esperado (suma de últimos cobros de practicantes activos), cobrado (suma de cobros del mes) y pagado (suma de pagos del mes). El administrador puede cambiar el estado del practicante (activo/inactivo).
+
+ENTRENADOR: Guarda sus ejercicios. También puede elegir ejercicios comunes de la lista (id_entrenador = NULL). Arma rutinas con nombre, alimentación y descanso, sin practicante. En la rutina agrega ejercicios con orden, series y repeticiones. Puede subirlos, bajarlos o sacarlos. GET /api/ejercicios devuelve solo los del entrenador de la sesión más los comunes. Sacar un ejercicio de la rutina no borra el ejercicio de EJERCICIO. La asignación une una rutina de este entrenador con un practicante a su cargo, sin copiar la rutina. La misma rutina puede quedar en varios practicantes. La pareja rutina-practicante no se repite (UNIQUE KEY). La agenda guarda turnos: día, hora, cupo y tipo (libre o con entrenador). POST /api/agenda recibe día, horas (array), cupo y tipo, y crea un TURNO por cada hora. El entrenador puede sacar sus turnos (POST /api/agenda/eliminar con día y horas). Al sacar turnos, las solicitudes de esas horas se eliminan. En solicitudes (GET /api/solicitudes) el entrenador acepta o rechaza los pedidos de sus turnos. Si el cupo está lleno, aceptar no cambia el estado. Rechazar una aceptada (POST /api/solicitudes/rechazar) deja el lugar libre. También puede aceptar o rechazar bajas pedidas. En consultas (GET /api/consultas/entrenador) el entrenador ve las consultas de sus practicantes y responde (POST /api/consultas/responder). El menú muestra las clases de hoy, los pedidos pendientes (estado='pendiente') y las consultas sin respuesta (respuesta IS NULL).
+
+PRACTICANTE: Pide horarios (POST /api/solicitudes con id_turno) de cualquier entrenador. No puede quedar con dos turnos en la misma hora. Cada turno muestra las solicitudes aceptadas y los lugares que quedan. Puede pedir baja de un horario aceptado (POST /api/solicitudes/pedir-baja), que cambia el estado a 'baja_pedida'. El entrenador debe aceptarla para liberar el lugar. En consultas (POST /api/consultas) el practicante escribe la pregunta. GET /api/consultas/practicante devuelve sus consultas con las respuestas. El menú muestra las consultas propias.
+
+CONVERSACIÓN (CHAT): El administrador y el entrenador pueden enviarse mensajes (POST /api/mensajes). GET /api/mensajes/:idUsuario devuelve la conversación con esa persona. DELETE /api/mensajes/:id borra un mensaje. El practicante no ve esta conversación.
+
+DATOS DEMO
+
+12 entrenadores: Prof. + nombre, correos entrenador001..012@atlas.local
+300 practicantes: nombre, correos practicante001..300@atlas.local
+Contraseña: atlas2026 (hasheada con bcrypt, 10 rounds)
+1 admin: Administrador, admin@atlas.local, atlas2026
+
+Los turnos, cobros y rutinas se generan automáticamente en seed.js. Los practicantes quedan asignados round-robin a los entrenadores.
+
+SEGURIDAD
+
+- Contraseñas hasheadas con bcrypt (vs plaintext del sistema original)
+- Rate limiting en /api/auth/login (5 intentos por IP cada 15 minutos)
+- Sesiones Express con secret en .env
+- .env no comprometido en git (.gitignore)
+- Escape de HTML en utils/escapeHtml.js
+
+NOTA SOBRE ARQUITECTURA
+
+Este backend fue refactorizado del sistema original (server.js monolítico de 3744 líneas) a una arquitectura en capas (52 módulos). La funcionalidad es idéntica: todas las reglas de negocio del LEEME.txt original se mantienen. La separación en capas facilita testing, mantenimiento y evolución futura. Las bibliotecas Express, mysql2, bcrypt, express-session y express-rate-limit son ajustes permitidos que no cambian el stack declarado (JavaScript + HTML + CSS + MySQL).

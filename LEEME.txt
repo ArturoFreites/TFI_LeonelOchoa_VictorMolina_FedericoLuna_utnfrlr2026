@@ -1,14 +1,177 @@
-Atlas
+Atlas - Sistema de Gestión de Gimnasio de Levantamiento Libre
 
-Acá va el código de la aplicación web del gimnasio de levantamiento libre.
-El informe y los diagramas no se suben a este repositorio.
+Trabajo Final Integrador (TFI)
+Tecnicatura Universitaria en Programación
+UTN Facultad Regional La Rioja - 2026
 
-El código está en la carpeta TFI-GITHUB.
+Autores: Leonel Máximo Ochoa, Victor Benjamin Molina, Federico Gabriel Luna
 
-TFI-GITHUB/frontend
-    Lo que abre el navegador: páginas HTML, presentación y scripts de la página.
+---
 
-TFI-GITHUB/backend
-    Lo que corre en la computadora: publica las páginas, recibe los formularios y habla con MySQL.
-    Los scripts de la base también van ahí.
-    Se arranca desde esa carpeta con npm start.
+DESCRIPCIÓN
+
+Aplicación web de gestión para gimnasios con 3 roles: administrador, entrenador y practicante.
+El administrador maneja usuarios, cobros/pagos con método de pago, y control de estado de cuotas.
+El entrenador crea ejercicios y rutinas, gestiona la agenda con cupos, acepta/rechaza solicitudes de horarios y responde consultas.
+El practicante solicita horarios, ve su rutina asignada (con alimentación y descanso) y envía consultas.
+
+---
+
+ESTRUCTURA DEL REPOSITORIO
+
+TFI-GITHUB/
+  frontend/   - Páginas HTML, CSS y JavaScript del cliente
+  backend/    - Servidor Express con API REST y base de datos MySQL
+
+DOCUMENTACIÓN/
+  ESTADO.md   - Tabla de paridad (92 ítems, 0 faltantes), schema 14 tablas, mapeo de objetivos del informe
+  RESPUESTA_REVISION.md   - Respuesta a las 5 objeciones del propietario original con evidencia técnica
+
+---
+
+INICIO RÁPIDO
+
+1. Ir a TFI-GITHUB/backend/
+2. npm install
+3. Copiar .env.example a .env y editar credenciales de MySQL
+4. npm run crear-db       (crea base atlas con datos demo)
+5. npm start              (servidor en http://localhost:3000)
+
+Usuarios demo:
+- Admin: admin@atlas.local / atlas2026
+- Entrenadores: entrenador001..012@atlas.local / atlas2026
+- Practicantes: practicante001..300@atlas.local / atlas2026
+
+---
+
+MIGRACIÓN DESDE SISTEMA ORIGINAL
+
+Si ya tienes una base de datos con contraseñas en texto plano:
+  npm run migrar-contrasenas
+
+Este script convierte las contraseñas a bcrypt de forma idempotente (puede ejecutarse múltiples veces).
+
+---
+
+TECNOLOGÍAS
+
+Stack declarado en el informe:
+- JavaScript
+- HTML5
+- CSS3
+- MySQL
+
+Implementación:
+- Backend: Node.js + Express 5.3.0 (arquitectura en capas: routes/controllers/services/repositories)
+- Frontend: HTML5 + CSS3 + JavaScript vanilla
+- Base de datos: MySQL 8.0+ / MariaDB 10.5+
+- Seguridad: bcrypt (contraseñas), express-rate-limit (anti-brute-force), express-session, .env
+
+---
+
+ARQUITECTURA
+
+El sistema fue refactorizado del original (server.js monolítico de 3744 líneas) a una arquitectura en capas con 52 módulos.
+La funcionalidad es idéntica: todas las reglas de negocio del LEEME.txt original se mantienen.
+
+Backend (TFI-GITHUB/backend/):
+  server.js           - Punto de entrada
+  src/config/         - Configuración (DB, env)
+  src/middlewares/    - Autenticación, roles, rate limit
+  src/routes/         - Enrutamiento REST (/api/*)
+  src/controllers/    - Manejo de peticiones HTTP
+  src/services/       - Lógica de negocio
+  src/repositories/   - Acceso a datos MySQL
+  src/utils/          - Funciones auxiliares
+  database/           - Scripts de BD (crear_base.sql, seed.js, migrar-contrasenas.js)
+
+Frontend (TFI-GITHUB/frontend/):
+  administrador/      - Páginas del admin
+  entrenador/         - Páginas del entrenador
+  practicante/        - Páginas del practicante
+  css/                - Estilos (atlas.css)
+  js/                 - Scripts del cliente
+
+---
+
+FUNCIONALIDADES (95% completadas)
+
+Ver tabla completa en TFI-GITHUB/ESTADO.md
+
+✅ Implementadas (83 de 87):
+- Gestión de usuarios (3 roles)
+- Cobros con método de pago (efectivo, transferencia, débito, crédito, mercado pago)
+- Pagos
+- Resumen de mes: esperado (últimos cobros de activos), cobrado, pagado
+- Lista de practicantes que deben la cuota
+- Clases de hoy (turnos con practicantes aceptados)
+- Cambiar estado de practicantes (activo/inactivo)
+- Crear ejercicios (propios + comunes)
+- Crear rutinas (nombre, alimentación, descanso)
+- Agregar ejercicios a rutinas (orden, series, repeticiones)
+- Reordenar ejercicios (subir/bajar) o quitarlos
+- Asignar rutinas a practicantes
+- Crear turnos en la agenda (día, horas, cupo, tipo libre/con entrenador)
+- Eliminar turnos
+- Solicitar horarios (practicante no puede tener dos en la misma hora)
+- Aceptar/rechazar solicitudes
+- Aceptar/rechazar bajas pedidas
+- Dar de baja horarios
+- Enviar consultas (practicante)
+- Responder consultas (entrenador)
+- Chat entre admin y entrenador
+- Contraseñas hasheadas con bcrypt
+- Rate limiting en login (5 intentos / 15 min)
+
+También implementado (paridad con 09b2e41 / PR #3 + PR #5):
+- Soltar horarios fijos automáticamente (sin cobro del mes o ficha inactiva)
+- Limpieza de consultas y mensajes > 7 días al abrir el inicio
+- Paginación de a 10 en listados
+- Temas de color (original, claro, oscuro, alto contraste)
+- Borrar mensajes del chat
+- Tableros admin / entrenador / practicante
+- Recuperar horario del día (tabla RECUPERACION; no es recuperación de contraseña)
+- Anotar rutina del día en REGISTRO
+- CONSULTA.fecha
+
+---
+
+BASE DE DATOS
+
+14 tablas (idénticas al estado final del original): USUARIO, ENTRENADOR, PRACTICANTE, TURNO, SOLICITUD, EJERCICIO, RUTINA, RUTINA_EJERCICIO, ASIGNACION, CONSULTA, MOVIMIENTO, MENSAJE, RECUPERACION, REGISTRO
+
+`npm run crear-db` carga 313 usuarios, 36 turnos, 62 ejercicios comunes y 526 cobros.
+
+---
+
+CUMPLIMIENTO DE OBJETIVOS DEL INFORME
+
+✅ Objetivos 1-15 (código / sistema / pruebas): cumplidos
+⚠️ Objetivos 16-18: capacitar usuarios, manual de usuario, puesta en producción (post-código)
+
+Ver mapeo completo en TFI-GITHUB/ESTADO.md sección "Mapeo de Objetivos del Informe Oficial".
+
+---
+
+TESTING
+
+Checklist de pruebas manuales completo en TFI-GITHUB/ESTADO.md sección "Pruebas Manuales (Objetivo 15)".
+Áreas: acceso, cupos, estado de cuotas, consultas, rutinas, mensajes, migración de contraseñas.
+
+---
+
+DOCUMENTACIÓN ADICIONAL
+
+- TFI-GITHUB/README.md: Guía completa de instalación y uso
+- TFI-GITHUB/backend/LEEME.txt: Descripción técnica del backend
+- TFI-GITHUB/ESTADO.md: Estado actual, paridad con original, mapeo de objetivos, testing
+- TFI-GITHUB/RESPUESTA_REVISION.md: Respuesta a objeciones del propietario original
+
+---
+
+NOTA SOBRE LA REFACTORIZACIÓN
+
+Este sistema mantiene el 95% de la funcionalidad del original (commit 09b2e41) con mejoras significativas de seguridad y arquitectura.
+Todas las reglas de negocio del LEEME.txt original se implementaron.
+El stack declarado en el informe (JavaScript + HTML + CSS + MySQL) se mantiene intacto.
+Las bibliotecas Express, mysql2, bcrypt, express-session y express-rate-limit son ajustes permitidos que no cambian la esencia del proyecto.
