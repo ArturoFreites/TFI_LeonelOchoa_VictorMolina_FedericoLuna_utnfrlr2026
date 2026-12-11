@@ -24,7 +24,7 @@ TFI-GITHUB/
   backend/    - Servidor Express con API REST y base de datos MySQL
 
 DOCUMENTACIÓN/
-  ESTADO.md   - Tabla de paridad completa con el sistema original (87 funcionalidades auditadas), mapeo de objetivos del informe, checklist de pruebas manuales
+  ESTADO.md   - Tabla de paridad (92 ítems, 0 faltantes), schema 14 tablas, mapeo de objetivos del informe
   RESPUESTA_REVISION.md   - Respuesta a las 5 objeciones del propietario original con evidencia técnica
 
 ---
@@ -123,29 +123,31 @@ Ver tabla completa en TFI-GITHUB/ESTADO.md
 - Contraseñas hasheadas con bcrypt
 - Rate limiting en login (5 intentos / 15 min)
 
-⚠️ No implementadas (4 trade-offs de deadline):
-- Soltar horarios fijos automáticamente
-- Borrar consultas
-- Limpieza automática > 7 días
-- Recuperación de contraseña
-- Paginación en listados
-- Temas de color (frontend CSS)
+También implementado (paridad con 09b2e41 / PR #3 + PR #5):
+- Soltar horarios fijos automáticamente (sin cobro del mes o ficha inactiva)
+- Limpieza de consultas y mensajes > 7 días al abrir el inicio
+- Paginación de a 10 en listados
+- Temas de color (original, claro, oscuro, alto contraste)
+- Borrar mensajes del chat
+- Tableros admin / entrenador / practicante
+- Recuperar horario del día (tabla RECUPERACION; no es recuperación de contraseña)
+- Anotar rutina del día en REGISTRO
+- CONSULTA.fecha
 
 ---
 
 BASE DE DATOS
 
-11 tablas: USUARIO, ENTRENADOR, PRACTICANTE, TURNO, SOLICITUD, EJERCICIO, RUTINA, RUTINA_EJERCICIO, ASIGNACION, CONSULTA, MOVIMIENTO, MENSAJE
+14 tablas (idénticas al estado final del original): USUARIO, ENTRENADOR, PRACTICANTE, TURNO, SOLICITUD, EJERCICIO, RUTINA, RUTINA_EJERCICIO, ASIGNACION, CONSULTA, MOVIMIENTO, MENSAJE, RECUPERACION, REGISTRO
 
-Nota: La tabla MENSAJE fue agregada durante el desarrollo para soportar el chat admin-entrenador (especificado en requisitos pero no en DER inicial).
+`npm run crear-db` carga 313 usuarios, 36 turnos, 62 ejercicios comunes y 526 cobros.
 
 ---
 
 CUMPLIMIENTO DE OBJETIVOS DEL INFORME
 
-15 de 18 objetivos específicos cumplidos:
-✅ 1-15: Relevar tareas, especificar requisitos, definir ingreso, diseñar BD, construir con JavaScript, implementar funciones de los 3 roles, integrar, probar
-⚠️ 16-18: Capacitar usuarios, manual de usuario, poner a disposición (post-código)
+✅ Objetivos 1-15 (código / sistema / pruebas): cumplidos
+⚠️ Objetivos 16-18: capacitar usuarios, manual de usuario, puesta en producción (post-código)
 
 Ver mapeo completo en TFI-GITHUB/ESTADO.md sección "Mapeo de Objetivos del Informe Oficial".
 

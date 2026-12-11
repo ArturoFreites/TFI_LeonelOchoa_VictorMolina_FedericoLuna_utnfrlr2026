@@ -83,7 +83,7 @@ npm run crear-db
 ```
 
 Esto crea:
-- Base de datos `atlas` con 11 tablas
+- Base de datos `atlas` con 14 tablas (igual al estado final del original)
 - 1 administrador: admin@atlas.local / atlas2026
 - 12 entrenadores: entrenador001..012@atlas.local / atlas2026
 - 300 practicantes: practicante001..300@atlas.local / atlas2026
@@ -148,7 +148,7 @@ TFI-GITHUB/
 │   ├── package.json              # Dependencias y scripts
 │   ├── .env.example              # Plantilla de variables de entorno
 │   ├── database/
-│   │   ├── crear_base.sql        # Schema de las 11 tablas
+│   │   ├── crear_base.sql        # Schema de las 14 tablas
 │   │   ├── seed.js               # Datos demo con bcrypt
 │   │   └── migrar-contrasenas.js # Script de migración
 │   └── src/
@@ -287,28 +287,25 @@ TFI-GITHUB/
 - Variables de entorno (.env no comprometido)
 - Validación y escape de HTML
 
-### ⚠️ No Implementadas (4 trade-offs)
+### Paridad con el original (post PR #3 y PR #5)
 
-1. **Soltar horarios fijos automáticamente** - Lógica compleja, deadline 18/12
-2. **Borrar consultas** - Endpoint DELETE faltante
-3. **Limpieza automática > 7 días** - Job cron no implementado
-4. **Recuperación de contraseña** - Requiere servicio de email
-5. **Paginación** - Listas cargan todos los registros
-6. **Temas de color** - Frontend CSS
+- Soltar horarios fijos, limpieza > 7 días, paginación de a 10, temas de color
+- Tableros `/api/tablero/{admin,entrenador,practicante}`
+- Chat: borrar mensaje (`DELETE /api/mensajes/:id`)
+- Recuperar horario del día (`RECUPERACION` — no es recuperación de contraseña)
+- `REGISTRO` (cierre de rutina del día) y `CONSULTA.fecha`
+- Schema: 14 tablas = estado final del original
+- Seed: 313 usuarios, 36 turnos, 62 ejercicios, 526 cobros
+- Paridad visual de páginas: 0–0.06 % pixel diff (PR #5)
 
-**Workarounds:**
-- Admin cambia estado manualmente (1)
-- Limpieza manual en BD (2-3)
-- Admin resetea contraseñas en BD (4)
-- 300 registros es manejable para demo (5)
-- Un solo tema visual (6)
+Auditoría detallada: **`ESTADO.md`** (92 ítems, 0 faltantes).
 
 ---
 
 ## Documentación
 
-- **`ESTADO.md`** - Tabla de paridad completa con el sistema original (87 funcionalidades auditadas), mapeo de objetivos del informe, checklist de pruebas manuales
-- **`RESPUESTA_REVISION.md`** - Respuesta a las 5 objeciones del propietario del repositorio original con evidencia técnica
+- **`ESTADO.md`** - Tabla de paridad (92 ítems), schema 14 tablas, objetivos del informe
+- **`RESPUESTA_REVISION.md`** - Respuesta a las 5 objeciones del propietario original
 - **`backend/LEEME.txt`** - Descripción técnica del backend
 - **`LEEME.txt`** (raíz) - Descripción general del proyecto
 

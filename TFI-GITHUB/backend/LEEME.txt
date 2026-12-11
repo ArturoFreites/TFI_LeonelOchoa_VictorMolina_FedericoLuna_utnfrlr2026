@@ -14,7 +14,7 @@ src/: Código fuente organizado en capas
   utils/: Funciones auxiliares (validación de fechas, escape HTML, helpers de fecha)
 
 database/: Scripts de base de datos
-  crear_base.sql: Schema completo de las 11 tablas (USUARIO, ENTRENADOR, PRACTICANTE, TURNO, SOLICITUD, EJERCICIO, RUTINA, RUTINA_EJERCICIO, ASIGNACION, CONSULTA, MOVIMIENTO, MENSAJE)
+  crear_base.sql: Schema completo de las 14 tablas (USUARIO, ENTRENADOR, PRACTICANTE, TURNO, SOLICITUD, EJERCICIO, RUTINA, RUTINA_EJERCICIO, ASIGNACION, CONSULTA, MOVIMIENTO, MENSAJE, RECUPERACION, REGISTRO)
   seed.js: Carga datos demo (1 admin, 12 entrenadores, 300 practicantes, 62 ejercicios comunes) con contraseñas hasheadas en bcrypt
   migrar-contrasenas.js: Convierte contraseñas plaintext a bcrypt de forma idempotente (para migrar bases de datos existentes del sistema original)
 
