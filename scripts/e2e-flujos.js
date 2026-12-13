@@ -15,6 +15,44 @@ function record(flow, ok, detail = '') {
   results.push({ flow, ok, detail });
 }
 
+function rutaPostMensajePracticante(url) {
+  try {
+    const p = new URL(url).pathname;
+    return p === '/practicante/mensaje';
+  } catch (e) {
+    return false;
+  }
+}
+
+async function esperarMensajeEnDb(texto, timeoutMs = 8000) {
+  const limite = Date.now() + timeoutMs;
+  while (Date.now() < limite) {
+    const n = await withDb(async (db) => {
+      const [f] = await db.query('SELECT COUNT(*) AS n FROM MENSAJE WHERE texto = ?', [texto]);
+      return f[0].n;
+    });
+    if (n > 0) return true;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return false;
+}
+
+/** Envío en el formulario del chat abierto (no confundir con los formularios Borrar). */
+async function enviarMensajePracticante(page, idDestino, texto) {
+  await page.goto(base + '/practicante/menu.html?chat=' + idDestino, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#texto-chat', { timeout: 15000 });
+  await page.fill('#texto-chat', texto);
+  const post = page.waitForResponse(
+    (res) => res.request().method() === 'POST' && rutaPostMensajePracticante(res.url()),
+    { timeout: 20000 }
+  );
+  const nav = page.waitForURL(/aviso=enviado/, { timeout: 20000 });
+  await page.locator('#chat form:has(#texto-chat) button[type="submit"]').click();
+  const resp = await post;
+  await nav;
+  return resp.status();
+}
+
 async function withDb(fn) {
   const conexion = await mysql.createConnection({
     host: process.env.MYSQL_HOST || 'localhost',
@@ -196,23 +234,14 @@ async function confirmarFormulario(page, selectorBoton) {
     const [[u]] = await db.query("SELECT id_usuario FROM USUARIO WHERE correo = 'ana.entrenadora@atlas.local'");
     return u ? u.id_usuario : 0;
   });
-  await page.goto(base + '/practicante/menu.html?chat=' + idAnaUsuario, { waitUntil: 'networkidle' });
-  await page.waitForSelector('#texto-chat', { timeout: 15000 });
-  await page.evaluate((id) => {
-    const campos = document.querySelectorAll('#chat input[name="id_usuario"]');
-    for (let i = 0; i < campos.length; i += 1) campos[i].value = String(id);
-  }, idAnaUsuario);
-  await page.fill('#texto-chat', textoChat);
-  await Promise.all([
-    page.waitForNavigation({ waitUntil: 'networkidle' }),
-    page.locator('#chat .chat-abierto form[action*="mensaje"] button[type="submit"]').first().click(),
-  ]);
-  const guardado = await withDb(async (db) => {
-    const [f] = await db.query('SELECT COUNT(*) AS n FROM MENSAJE WHERE texto = ?', [textoChat]);
-    return f[0].n;
-  });
-  const enviadoUrl = page.url().includes('aviso=enviado');
-  record('chat-enviar', guardado > 0 || enviadoUrl, enviadoUrl ? page.url() : textoChat);
+  const statusPost = await enviarMensajePracticante(page, idAnaUsuario, textoChat);
+  const guardado = await esperarMensajeEnDb(textoChat);
+  const domTieneTexto = await page.locator('.chat-abierto').evaluate((el, t) => el.innerText.includes(t), textoChat);
+  record(
+    'chat-enviar',
+    guardado && (statusPost === 303 || statusPost === 302) && page.url().includes('aviso=enviado') && domTieneTexto,
+    'http=' + statusPost + ' db=' + guardado + ' url=' + page.url()
+  );
 
   await login(page, 'ana.entrenadora@atlas.local', 'atlas2026');
   await page.goto(base + '/entrenador/menu.html', { waitUntil: 'networkidle' });
@@ -225,12 +254,33 @@ async function confirmarFormulario(page, selectorBoton) {
     const [[u]] = await db.query("SELECT id_usuario FROM USUARIO WHERE correo = 'lucia.practicante@atlas.local'");
     return u ? u.id_usuario : 0;
   });
-  await page.goto(base + '/entrenador/menu.html?chat=' + idLucia, { waitUntil: 'networkidle' });
-  await page.goto(base + '/entrenador/menu.html', { waitUntil: 'networkidle' });
-  const leido = await page.evaluate(() => {
-    return document.querySelectorAll('#lista-chats-iniciados a.chat-pendiente').length === 0;
+  await page.goto(base + '/entrenador/menu.html?chat=' + idLucia, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.chat-abierto', { timeout: 15000 });
+  await page.goto(base + '/entrenador/menu.html', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(
+    (idLuc) => {
+      const pendientes = document.querySelectorAll('#lista-chats-iniciados a.chat-pendiente');
+      for (let i = 0; i < pendientes.length; i += 1) {
+        if (pendientes[i].href.indexOf('chat=' + String(idLuc)) >= 0) return false;
+      }
+      return true;
+    },
+    idLucia,
+    { timeout: 15000 }
+  );
+  const vistoEnDb = await withDb(async (db) => {
+    const [f] = await db.query(
+      'SELECT id_mensaje_visto FROM CONVERSACION_VISTA WHERE id_usuario = (SELECT id_usuario FROM USUARIO WHERE correo = ?) AND id_otro = ?',
+      ['ana.entrenadora@atlas.local', idLucia]
+    );
+    const [ult] = await db.query(
+      'SELECT MAX(id_mensaje) AS m FROM MENSAJE WHERE texto = ?',
+      [textoChat]
+    );
+    if (f.length === 0 || !ult[0].m) return false;
+    return Number(f[0].id_mensaje_visto) >= Number(ult[0].m);
   });
-  record('chat-marcado-leido', leido, '');
+  record('chat-marcado-leido', vistoEnDb, vistoEnDb ? 'CONVERSACION_VISTA' : 'sin marca');
 
   await login(page, 'lucia.practicante@atlas.local', 'atlas2026');
   await page.goto(base + '/practicante/horarios.html', { waitUntil: 'networkidle' });
