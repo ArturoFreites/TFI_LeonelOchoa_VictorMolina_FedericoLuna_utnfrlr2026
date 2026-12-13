@@ -1,6 +1,12 @@
-Scripts que corren en el navegador.
+JavaScript del cliente (MVC sin bundler).
 
-Acá van las acciones de la página que no tocan la base: tema de color,
-listas de a diez, tablas, elección por botones o tarjetas, marcas del
-entrenamiento del día y detalles del ingreso.
-Lo que lee o escribe MySQL no va en esta carpeta. Eso lo hace el backend.
+compartido/
+  views/       tablas.view.js, tema.view.js — DOM y helpers visuales
+  services/    chat.service.js, tema.service.js — fetch y localStorage
+  controllers/ tablas, tema, ingreso — eventos al cargar la página
+
+administrador/controllers/  alta.controller.js
+practicante/controllers/      cuota.controller.js, entreno.controller.js
+
+Los HTML enlazan tema (3 scripts) y, en páginas logueadas, el middleware
+inyecta tablas + chat antes de </body>. Misma apariencia y comportamiento que aa8d4f4.

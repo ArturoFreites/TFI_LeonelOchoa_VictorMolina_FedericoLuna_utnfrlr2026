@@ -1,6 +1,8 @@
-// Copia el título de cada columna a su celda.
-// En pantalla chica el título se lee junto al valor.
-function etiquetarTablas() {
+/* DOM helpers para tablas, paginación y selects — Atlas MVC */
+window.Atlas = window.Atlas || {};
+Atlas.TablasView = {};
+
+Atlas.TablasView.etiquetarTablas = function() {
   const tablas = document.querySelectorAll('table');
   for (const tabla of tablas) {
     const titulos = [];
@@ -16,21 +18,17 @@ function etiquetarTablas() {
       }
     }
   }
-}
+};
 
-etiquetarTablas();
-
-// Escapa el texto que se muestra en el resultado de la búsqueda.
-function escaparTexto(valor) {
+Atlas.TablasView.escaparTexto = function(valor) {
   return String(valor)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
-}
+};
 
-// Arma el enlace para iniciar o abrir el chat con esa persona.
-function enlaceChat(bloque, idUsuario) {
+Atlas.TablasView.enlaceChat = function(bloque, idUsuario) {
   var ruta = bloque.getAttribute('data-ruta-menu') || '';
   var param = bloque.getAttribute('data-param-chat') || 'chat';
   var form = bloque.querySelector('.buscar-chat');
@@ -44,103 +42,9 @@ function enlaceChat(bloque, idUsuario) {
   }
   partes.push(encodeURIComponent(param) + '=' + encodeURIComponent(String(idUsuario)));
   return ruta + '?' + partes.join('&') + '#chat';
-}
+};
 
-// Mientras se escribe, pide las coincidencias y las muestra debajo.
-(function () {
-  var bloque = document.getElementById('chat');
-  if (!bloque) return;
-  var campo = document.getElementById('buscar-chat');
-  var caja = document.getElementById('resultado-buscar');
-  if (!campo || !caja) return;
-
-  var espera = 0;
-  var pedido = 0;
-
-  function pintar(personas) {
-    if (!personas || personas.length === 0) {
-      caja.innerHTML = '<p>No hay nadie con ese nombre.</p>';
-      return;
-    }
-    var html = '<nav class="chats chats-iniciar" aria-label="Resultado de la búsqueda">';
-    for (var i = 0; i < personas.length; i += 1) {
-      var fila = personas[i];
-      html +=
-        '<a href="' + enlaceChat(bloque, fila.id_usuario) + '">' +
-        '<span>' + escaparTexto(fila.nombre) + '</span>' +
-        '<span class="iniciar-chat">Abrir</span></a>';
-    }
-    html += '</nav>';
-    caja.innerHTML = html;
-  }
-
-  function filtrar() {
-    var texto = campo.value.trim();
-    pedido += 1;
-    var este = pedido;
-    if (texto === '') {
-      caja.innerHTML = '';
-      return;
-    }
-    fetch('/conversacion/buscar?q=' + encodeURIComponent(texto), {
-      credentials: 'same-origin',
-      headers: { Accept: 'application/json' }
-    })
-      .then(function (res) {
-        if (!res.ok) throw new Error('buscar');
-        return res.json();
-      })
-      .then(function (data) {
-        if (este !== pedido) return;
-        pintar(data.personas || []);
-      })
-      .catch(function () {
-        if (este !== pedido) return;
-        caja.innerHTML = '<p>No se pudo buscar.</p>';
-      });
-  }
-
-  campo.addEventListener('input', function () {
-    window.clearTimeout(espera);
-    espera = window.setTimeout(filtrar, 180);
-  });
-
-  var form = bloque.querySelector('.buscar-chat');
-  if (form) {
-    form.addEventListener('submit', function (evento) {
-      evento.preventDefault();
-      window.clearTimeout(espera);
-      filtrar();
-    });
-  }
-})();
-
-// Si hay búsqueda, un chat abierto o un mensaje recibido sin abrir, baja hasta el chat.
-(function () {
-  var bloque = document.getElementById('chat');
-  if (!bloque) return;
-  var lista = document.getElementById('lista-chats-iniciados');
-  if (
-    location.hash === '#chat' ||
-    bloque.querySelector('.chat-abierto') ||
-    bloque.querySelector('.chats-iniciar') ||
-    (lista && lista.getAttribute('data-hay-recibidos') === '1')
-  ) {
-    bloque.scrollIntoView({ block: 'start' });
-  }
-})();
-
-// Si hay que confirmar o denegar un quitar, baja hasta esa decisión.
-(function () {
-  var bloque = document.getElementById('confirmar-sacar');
-  if (!bloque) return;
-  if (location.hash === '#confirmar-sacar' || bloque.innerHTML.trim() !== '') {
-    bloque.scrollIntoView({ block: 'center' });
-  }
-})();
-
-// Muestra de a 10 ítems y deja pasar de página. Si hay búsqueda, pagina solo las coincidencias.
-function paginarLista(opciones) {
+Atlas.TablasView.paginarLista = function(opciones) {
   var lista = document.getElementById(opciones.idLista);
   if (!lista) return;
   var selector = opciones.selector || ':scope > .ficha-item, :scope > tr';
@@ -212,20 +116,9 @@ function paginarLista(opciones) {
     });
   }
   pintar();
-}
+};
 
-paginarLista({ idLista: 'lista-fichas', idBuscar: 'buscar-ficha', selector: ':scope > .ficha-item' });
-paginarLista({ idLista: 'lista-entrenadores-fichas', selector: ':scope > .ficha-item' });
-paginarLista({ idLista: 'lista-deben', selector: ':scope > tr' });
-paginarLista({ idLista: 'lista-deben-entrenador', selector: ':scope > tr' });
-paginarLista({ idLista: 'lista-clases-hoy', selector: ':scope > tr' });
-paginarLista({ idLista: 'lista-horarios-hoy', selector: ':scope > tr' });
-paginarLista({ idLista: 'lista-horarios-semana', selector: ':scope > tr' });
-// Las pendientes vienen primero; se muestran de a 5 para no llenar la pantalla.
-paginarLista({ idLista: 'lista-chats-iniciados', selector: ':scope > .chat-item', porPagina: 5 });
-
-// Filtra una lista al escribir, muestra de a 10 y deja elegir la coincidencia.
-function filtrarListaAlEscribir(idCampo, idSelect, porPagina) {
+Atlas.TablasView.filtrarListaAlEscribir = function(idCampo, idSelect, porPagina) {
   var campo = document.getElementById(idCampo);
   var select = document.getElementById(idSelect);
   if (!campo || !select) return;
@@ -318,10 +211,9 @@ function filtrarListaAlEscribir(idCampo, idSelect, porPagina) {
   });
   select.addEventListener('change', tomarElegido);
   pintar();
-}
+};
 
-// Deja el valor elegido en un campo oculto con el mismo nombre que el select.
-function campoOculto(select) {
+Atlas.TablasView.campoOculto = function(select) {
   var oculto = document.createElement('input');
   oculto.type = 'hidden';
   oculto.className = 'elegir-valor';
@@ -338,9 +230,9 @@ function campoOculto(select) {
   select.setAttribute('aria-hidden', 'true');
   select.insertAdjacentElement('afterend', oculto);
   return oculto;
-}
+};
 
-function opcionesDe(select) {
+Atlas.TablasView.opcionesDe = function(select) {
   var lista = [];
   for (var i = 0; i < select.options.length; i += 1) {
     lista.push({
@@ -350,23 +242,22 @@ function opcionesDe(select) {
     });
   }
   return lista;
-}
+};
 
-function marcarBotones(caja, valor) {
+Atlas.TablasView.marcarBotones = function(caja, valor) {
   var botones = caja.querySelectorAll('[data-valor]');
   for (var i = 0; i < botones.length; i += 1) {
     var on = botones[i].getAttribute('data-valor') === valor && valor !== '';
     botones[i].classList.toggle('elegido', on);
     botones[i].setAttribute('aria-pressed', on ? 'true' : 'false');
   }
-}
+};
 
-function metodoConSimulacion(metodo) {
+Atlas.TablasView.metodoConSimulacion = function(metodo) {
   return metodo === 'debito' || metodo === 'credito' || metodo === 'billetera virtual';
-}
+};
 
-// Muestra el aviso y, al cerrarlo, sigue con el guardado. Una sola vez.
-function mostrarSimulacion(metodo, alCerrar) {
+Atlas.TablasView.mostrarSimulacion = function(metodo, alCerrar) {
   var texto = '';
   if (metodo === 'debito' || metodo === 'credito') texto = 'Conectando con posnet…';
   if (metodo === 'billetera virtual') texto = 'Usted está siendo redireccionado a su billetera virtual…';
@@ -396,9 +287,9 @@ function mostrarSimulacion(metodo, alCerrar) {
   };
   capa.querySelector('.pago-simula-cerrar').addEventListener('click', cerrar);
   window.setTimeout(cerrar, 7000);
-}
+};
 
-function armarBotonera(select, opciones, oculto) {
+Atlas.TablasView.armarBotonera = function(select, opciones, oculto) {
   var caja = document.createElement('div');
   caja.className = 'elegir-botones';
   caja.setAttribute('role', 'group');
@@ -413,18 +304,18 @@ function armarBotonera(select, opciones, oculto) {
     caja.appendChild(boton);
   }
   oculto.insertAdjacentElement('afterend', caja);
-  marcarBotones(caja, oculto.value);
+  Atlas.TablasView.marcarBotones(caja, oculto.value);
   caja.addEventListener('click', function (evento) {
     var boton = evento.target.closest('.elegir-boton');
     if (!boton || boton.disabled) return;
     oculto.value = boton.getAttribute('data-valor');
     select.value = oculto.value;
-    marcarBotones(caja, oculto.value);
+    Atlas.TablasView.marcarBotones(caja, oculto.value);
     select.dispatchEvent(new Event('change'));
   });
-}
+};
 
-function armarTarjetas(select, opciones, oculto) {
+Atlas.TablasView.armarTarjetas = function(select, opciones, oculto) {
   var padre = select.parentNode;
   var buscar = padre ? padre.querySelector('input[type="search"]') : null;
   if (!buscar && padre) {
@@ -509,61 +400,24 @@ function armarTarjetas(select, opciones, oculto) {
     });
   }
   pintar();
-}
+};
 
-function reemplazarSelects() {
+Atlas.TablasView.reemplazarSelects = function() {
   var selects = document.querySelectorAll('select');
   for (var i = 0; i < selects.length; i += 1) {
     var select = selects[i];
     if (select.id === 'atlas-tema' || select.getAttribute('data-listo') === '1') continue;
     select.setAttribute('data-listo', '1');
-    var opciones = opcionesDe(select);
+    var opciones = Atlas.TablasView.opcionesDe(select);
     var conValor = opciones.filter(function (op) { return op.value !== ''; });
-    var oculto = campoOculto(select);
+    var oculto = Atlas.TablasView.campoOculto(select);
     var elegido = '';
     for (var j = 0; j < opciones.length; j += 1) {
       if (opciones[j].selected && opciones[j].value !== '') elegido = opciones[j].value;
     }
     if (elegido) oculto.value = elegido;
     var esMetodo = select.getAttribute('data-metodo') === 'pago' || oculto.name === 'metodo_pago';
-    if (esMetodo || conValor.length <= 6) armarBotonera(select, opciones, oculto);
-    else armarTarjetas(select, opciones, oculto);
+    if (esMetodo || conValor.length <= 6) Atlas.TablasView.armarBotonera(select, opciones, oculto);
+    else Atlas.TablasView.armarTarjetas(select, opciones, oculto);
   }
-}
-
-reemplazarSelects();
-
-document.addEventListener('submit', function (evento) {
-  var form = evento.target;
-  if (!form || !form.querySelectorAll) return;
-  var campos = form.querySelectorAll('input.elegir-valor');
-  for (var i = 0; i < campos.length; i += 1) {
-    if (campos[i].disabled || !campos[i].required) continue;
-    if (campos[i].value !== '') continue;
-    evento.preventDefault();
-    var caja = campos[i].parentNode;
-    var boton = caja ? caja.querySelector('.elegir-boton, .elegir-tarjeta, input[type="search"]') : null;
-    if (boton && boton.focus) boton.focus();
-    return;
-  }
-
-  var metodoCampo = form.querySelector('input[name="metodo_pago"]');
-  if (!metodoCampo) return;
-  if (form.getAttribute('data-pago-listo') === '1') return;
-  if (form.getAttribute('data-pago-enviando') === '1') {
-    evento.preventDefault();
-    return;
-  }
-  if (!metodoConSimulacion(metodoCampo.value)) return;
-  if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
-
-  evento.preventDefault();
-  form.setAttribute('data-pago-enviando', '1');
-  var guardar = form.querySelector('button[type="submit"]');
-  if (guardar) guardar.disabled = true;
-  mostrarSimulacion(metodoCampo.value, function () {
-    if (form.getAttribute('data-pago-listo') === '1') return;
-    form.setAttribute('data-pago-listo', '1');
-    form.submit();
-  });
-}, true);
+};
