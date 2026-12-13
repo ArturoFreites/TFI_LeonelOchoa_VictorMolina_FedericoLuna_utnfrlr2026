@@ -1,34 +1,62 @@
-// Carga el entorno local, aplica las claves de ingreso y levanta el puerto 3000.
-// Escucha en todas las interfaces para entrar desde la red local.
-// Las pruebas usan app.js y no pasan por acá.
+/**
+ * Atlas - Gimnasio de levantamiento libre
+ * Servidor web con arquitectura MVC:
+ * - config: configuración (base de datos, variables de entorno)
+ * - models: acceso a datos (SQL) y lógica de negocio
+ * - controllers: manejo de peticiones HTTP (pantallas SSR)
+ * - routes/web: definición de rutas de página
+ * - middlewares: sesión web, manejo de errores
+ */
+
+const express = require('express');
+const session = require('express-session');
+const path = require('path');
+const env = require('./src/config/env');
+const { errorHandler } = require('./src/middlewares/errorHandler');
+const mountWebRoutes = require('./src/routes/web');
 require('./config/entorno');
-const app = require('./app');
-const { aplicarIngresosDeEntorno } = require('./config/ingresos');
-const { asegurarPerfilesLeonel } = require('./config/perfiles');
-const os = require('os');
-const puerto = 3000;
 
-function direccionesLocales() {
-  const redes = os.networkInterfaces();
-  const lista = [];
-  for (const nombre of Object.keys(redes)) {
-    for (const dato of redes[nombre] || []) {
-      if (dato.family === 'IPv4' && !dato.internal && !dato.address.startsWith('192.168.208.')) {
-        lista.push(dato.address);
-      }
-    }
-  }
-  return lista;
-}
+const app = express();
+const puerto = env.port;
+const paginasDir = path.join(__dirname, '..', 'frontend');
 
-aplicarIngresosDeEntorno()
-  .then(() => asegurarPerfilesLeonel())
-  .catch(() => {})
-  .finally(() => {
-    app.listen(puerto, '0.0.0.0', () => {
-      console.log('Atlas publica las páginas en http://localhost:' + puerto);
-      for (const ip of direccionesLocales()) {
-        console.log('En la red local: http://' + ip + ':' + puerto);
-      }
-    });
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+
+app.use(
+  session({
+    secret: env.session.secret,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      secure: env.nodeEnv === 'production',
+      maxAge: 24 * 60 * 60 * 1000,
+    },
+  })
+);
+
+mountWebRoutes(app);
+
+app.use(express.static(paginasDir));
+
+app.get('/', (req, res) => {
+  res.sendFile(path.join(paginasDir, 'ingreso.html'));
+});
+
+app.get('/salir', (req, res) => {
+  req.session.destroy(() => {
+    res.redirect('/');
   });
+});
+
+app.use((req, res) => {
+  res.status(404).send('No encontrado');
+});
+
+app.use(errorHandler);
+
+app.listen(puerto, () => {
+  console.log(`Atlas publica las páginas en http://localhost:${puerto}`);
+  console.log(`Entorno: ${env.nodeEnv}`);
+});

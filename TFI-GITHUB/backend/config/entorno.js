@@ -19,4 +19,12 @@ if (fs.existsSync(archivo)) {
   }
 }
 
+// Alias entre nombres del .env del MVC y los scripts de Leonel.
+if (!process.env.MYSQL_HOST && process.env.DB_HOST) process.env.MYSQL_HOST = process.env.DB_HOST;
+if (!process.env.MYSQL_USER && process.env.DB_USER) process.env.MYSQL_USER = process.env.DB_USER;
+if (process.env.MYSQL_PASSWORD === undefined && process.env.DB_PASSWORD !== undefined) {
+  process.env.MYSQL_PASSWORD = process.env.DB_PASSWORD;
+}
+if (!process.env.ATLAS_DB_NAME && process.env.DB_NAME) process.env.ATLAS_DB_NAME = process.env.DB_NAME;
+
 module.exports = {};

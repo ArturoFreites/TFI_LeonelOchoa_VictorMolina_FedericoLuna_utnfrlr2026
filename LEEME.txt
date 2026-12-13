@@ -1,47 +1,36 @@
 Atlas
 
-Sistema web de gestión para un gimnasio de levantamiento libre.
-Alcance, diagrama ER, arquitectura e instalación detallada: README.md.
+Código de la aplicación web del gimnasio de levantamiento libre.
+El informe y los diagramas no se suben a este repositorio.
 
-El código está en TFI-GITHUB.
+Todo el entregable está en TFI-GITHUB/.
 
-TFI-GITHUB/frontend
-    Páginas HTML, estilos, tipografías, imágenes y scripts del navegador.
+Arquitectura (una sola vía por pantalla)
+- Backend SSR con Node.js + Express: routes → controllers → models → views (HTML).
+- No hay capa REST /api ni carpeta src/paginas duplicada.
+- Frontend: mismos HTML/CSS de Leonel (aa8d4f4); el JavaScript se organiza en
+  views (DOM), services (fetch/estado en localStorage) y controllers (eventos).
 
 TFI-GITHUB/backend
-    Programa Node.js, rutas, consultas a MySQL y scripts SQL.
+    server.js          entrada Express, sesión, estáticos, mountWebRoutes
+    src/controllers/   una ruta HTTP por archivo (sesión, caja, chat, …)
+    src/models/        SQL y reglas (caja, ejercicios, agenda, mantenimiento)
+    src/views/         armado de fragmentos HTML del servidor
+    src/routes/web/    registro de URLs
+    src/middlewares/   sesión por rol e inyección de scripts comunes
+    database/          crear_base.sql, seed.js (npm run crear-db)
+    preparar-datos-prueba.js   7 usuarios demo para paridad y E2E
 
-Cómo dejarlo funcionando
------------------------
-1. Instalar Node.js y MySQL.
-2. Crear la base una sola vez, desde un cliente MySQL, con el script
-   TFI-GITHUB/backend/sql/crear_tablas.sql
-   (en una base ya cargada no se vuelve a correr).
-3. En TFI-GITHUB/backend:
-   npm install
-   npm start
-4. Abrir http://localhost:3000
+TFI-GITHUB/frontend
+    *.html, css/       interfaz sin frameworks
+    js/compartido/     tema, tablas/paginación, chat, ingreso
+    js/administrador/  alta
+    js/practicante/    cuota, entreno
 
-Conexión a MySQL
-----------------
-Se configura con variables de entorno (no hace falta editar el código):
+Arranque
+    cd TFI-GITHUB/backend && npm install && npm run crear-db && npm start
+    Datos demo: node preparar-datos-prueba.js
+    Paridad vs aa8d4f4: scripts/verificar-paridad.js ( :3000 vs :3001 )
+    E2E: ATLAS_ACEPTACION_MANUAL=1 node scripts/e2e-flujos.js
 
-    MYSQL_HOST          equipo de MySQL (si no se define: localhost)
-    MYSQL_USER          usuario de MySQL (si no se define: root)
-    MYSQL_PASSWORD      contraseña de ese usuario (si no se define: vacía)
-    ATLAS_DB_NAME       nombre de la base (si no se define: atlas)
-    ATLAS_SESSION_SECRET  secreto de la sesión web (si no se define: valor local de desarrollo)
-
-En Windows (PowerShell), ejemplo:
-
-    $env:MYSQL_PASSWORD = "tu_contraseña"
-    npm start
-
-El primer administrador lo crea crear_tablas.sql. El correo y la contraseña
-iniciales están en ese script; no se repiten acá.
-
-Más detalle: TFI-GITHUB/LEEME.txt, TFI-GITHUB/backend/LEEME.txt y
-TFI-GITHUB/backend/sql/LEEME.txt.
-
-Pruebas (opcional): desde TFI-GITHUB/backend, npm test.
-Usan una base temporal y no tocan la base de trabajo.
+Más detalle en TFI-GITHUB/README.md.
