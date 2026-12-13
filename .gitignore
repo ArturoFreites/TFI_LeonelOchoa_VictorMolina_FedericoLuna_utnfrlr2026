@@ -1,7 +1,9 @@
 node_modules/
+verificacion-screenshots/
+verificacion-paridad/
+TFI-GITHUB/backend/.env
 DESARROLLO/
 .cursor/
-.env
 *.pdf
 *.docx
 *.xlsx
