@@ -1,8 +1,8 @@
 /**
  * Controlador de usuarios (altas)
  */
-const usuariosService = require('../services/usuariosService');
-const entrenadoresRepository = require('../repositories/entrenadoresRepository');
+const usuariosModel = require('../models/usuariosModel');
+const entrenadoresModel = require('../models/entrenadoresModel');
 
 /**
  * POST /api/usuarios
@@ -12,7 +12,7 @@ async function create(req, res, next) {
   try {
     const { nombre, correo, contrasena, rol, id_entrenador, estado } = req.body;
 
-    const result = await usuariosService.createUsuario({
+    const result = await usuariosModel.createUsuario({
       nombre,
       correo,
       contrasena,
@@ -44,7 +44,7 @@ async function create(req, res, next) {
 async function list(req, res, next) {
   try {
     const { rol } = req.query;
-    const usuarios = await usuariosService.listarUsuarios(rol);
+    const usuarios = await usuariosModel.listarUsuarios(rol);
     res.json({ usuarios });
   } catch (error) {
     next(error);
@@ -61,7 +61,7 @@ async function search(req, res, next) {
     if (!q || q.trim() === '') {
       return res.json({ personas: [] });
     }
-    const personas = await usuariosService.buscarPorNombre(q.trim(), req.session.id_usuario);
+    const personas = await usuariosModel.buscarPorNombre(q.trim(), req.session.id_usuario);
     res.json({ personas });
   } catch (error) {
     next(error);
@@ -74,7 +74,7 @@ async function search(req, res, next) {
  */
 async function listEntrenadores(req, res, next) {
   try {
-    const entrenadores = await entrenadoresRepository.listarEntrenadores();
+    const entrenadores = await entrenadoresModel.listarEntrenadores();
     res.json({ entrenadores });
   } catch (error) {
     next(error);

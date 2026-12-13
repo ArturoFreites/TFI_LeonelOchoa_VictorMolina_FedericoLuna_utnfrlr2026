@@ -1,7 +1,7 @@
 /**
  * Controlador de autenticación
  */
-const authService = require('../services/authService');
+const authModel = require('../models/authModel');
 
 /**
  * POST /api/auth/login
@@ -14,7 +14,7 @@ async function login(req, res, next) {
       return res.status(400).json({ error: 'Usuario y contraseña son requeridos' });
     }
 
-    const result = await authService.login(usuario, contrasena);
+    const result = await authModel.login(usuario, contrasena);
 
     if (!result.success) {
       return res.status(401).json({ error: result.message });
@@ -62,7 +62,7 @@ async function getCurrentUser(req, res, next) {
       return res.status(401).json({ error: 'No autenticado' });
     }
 
-    const user = await authService.getCurrentUser(req.session.id_usuario);
+    const user = await authModel.getCurrentUser(req.session.id_usuario);
     if (!user) {
       return res.status(404).json({ error: 'Usuario no encontrado' });
     }

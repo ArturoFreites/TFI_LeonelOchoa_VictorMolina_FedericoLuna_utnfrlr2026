@@ -1,12 +1,11 @@
 /**
  * Atlas - Gimnasio de levantamiento libre
- * Servidor web con arquitectura en capas:
+ * Servidor web con arquitectura MVC:
  * - config: configuración (base de datos, variables de entorno)
- * - middlewares: autenticación, autorización, manejo de errores, rate limiting
- * - repositories: acceso a datos (SQL)
- * - services: lógica de negocio
+ * - models: acceso a datos (SQL) y lógica de negocio
  * - controllers: manejo de peticiones HTTP (JSON)
  * - routes: definición de endpoints
+ * - middlewares: autenticación, autorización, manejo de errores, rate limiting
  */
 
 const express = require('express');

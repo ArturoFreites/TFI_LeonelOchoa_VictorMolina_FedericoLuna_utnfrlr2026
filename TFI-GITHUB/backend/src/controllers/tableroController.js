@@ -1,7 +1,7 @@
 /**
  * Controlador de tableros (dashboard) para cada rol
  */
-const tableroService = require('../services/tableroService');
+const tableroModel = require('../models/tableroModel');
 
 /**
  * GET /api/tablero/admin
@@ -9,7 +9,7 @@ const tableroService = require('../services/tableroService');
  */
 async function getTableroAdmin(req, res, next) {
   try {
-    const tablero = await tableroService.getTableroAdmin();
+    const tablero = await tableroModel.getTableroAdmin();
     res.json(tablero);
   } catch (error) {
     next(error);
@@ -22,7 +22,7 @@ async function getTableroAdmin(req, res, next) {
  */
 async function getTableroEntrenador(req, res, next) {
   try {
-    const tablero = await tableroService.getTableroEntrenador(req.session.id_usuario);
+    const tablero = await tableroModel.getTableroEntrenador(req.session.id_usuario);
     res.json(tablero);
   } catch (error) {
     next(error);
@@ -35,7 +35,7 @@ async function getTableroEntrenador(req, res, next) {
  */
 async function getTableroPracticante(req, res, next) {
   try {
-    const tablero = await tableroService.getTableroPracticante(req.session.id_usuario);
+    const tablero = await tableroModel.getTableroPracticante(req.session.id_usuario);
     res.json(tablero);
   } catch (error) {
     next(error);

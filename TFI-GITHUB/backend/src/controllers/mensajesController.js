@@ -1,7 +1,7 @@
 /**
  * Controlador de mensajes (chat)
  */
-const mensajesService = require('../services/mensajesService');
+const mensajesModel = require('../models/mensajesModel');
 
 /**
  * POST /api/mensajes
@@ -11,7 +11,7 @@ async function enviar(req, res, next) {
   try {
     const { id_destinatario, texto } = req.body;
 
-    const result = await mensajesService.enviarMensaje(
+    const result = await mensajesModel.enviarMensaje(
       req.session.id_usuario,
       Number(id_destinatario),
       texto
@@ -33,7 +33,7 @@ async function enviar(req, res, next) {
 async function getMensajes(req, res, next) {
   try {
     const idOtroUsuario = Number(req.params.idUsuario);
-    const mensajes = await mensajesService.getMensajes(
+    const mensajes = await mensajesModel.getMensajes(
       req.session.id_usuario,
       idOtroUsuario,
       req.session.id_usuario
@@ -53,7 +53,7 @@ async function getMensajes(req, res, next) {
  */
 async function getConversaciones(req, res, next) {
   try {
-    const conversaciones = await mensajesService.getConversaciones(req.session.id_usuario);
+    const conversaciones = await mensajesModel.getConversaciones(req.session.id_usuario);
     res.json({ conversaciones });
   } catch (error) {
     next(error);
@@ -67,7 +67,7 @@ async function getConversaciones(req, res, next) {
 async function eliminar(req, res, next) {
   try {
     const idMensaje = Number(req.params.id);
-    await mensajesService.eliminarMensaje(idMensaje, req.session.id_usuario);
+    await mensajesModel.eliminarMensaje(idMensaje, req.session.id_usuario);
     res.json({ success: true });
   } catch (error) {
     if (error.message.includes('eliminar')) {

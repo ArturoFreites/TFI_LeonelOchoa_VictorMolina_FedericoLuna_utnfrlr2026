@@ -1,7 +1,9 @@
 /**
- * Repositorio para los tableros (dashboard) de cada rol
+ * Modelo de tableros (dashboard) — acceso a datos y lógica de negocio por rol.
  */
 const db = require('../config/database');
+const mantenimientoModel = require('./mantenimientoModel');
+const entrenadoresModel = require('./entrenadoresModel');
 
 /**
  * Obtiene practicantes que deben la cuota del mes actual
@@ -321,6 +323,167 @@ async function getTurnosAceptadosPracticante(idUsuario) {
   return rows;
 }
 
+/**
+ * Obtiene el día actual en formato del original (lunes, martes, etc.)
+ */
+function getDiaHoy() {
+  const dias = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+  const hoy = new Date();
+  return dias[hoy.getDay()];
+}
+
+/**
+ * Agrupa practicantes aceptados por turno
+ */
+function agruparPorTurno(aceptados) {
+  const grupos = {};
+  for (const item of aceptados) {
+    if (!grupos[item.id_turno]) {
+      grupos[item.id_turno] = [];
+    }
+    grupos[item.id_turno].push(item.nombre);
+  }
+  return grupos;
+}
+
+/**
+ * Obtiene el tablero completo del administrador
+ */
+async function getTableroAdmin() {
+  await mantenimientoModel.prepararInicio();
+  const dia = getDiaHoy();
+  
+  const [
+    morosos,
+    cobrado,
+    esperado,
+    pendientes,
+    turnosHoy,
+    aceptadosHoy,
+    recuperaciones
+  ] = await Promise.all([
+    getPracticantesMorosos(),
+    getTotalCobradoMes(),
+    getMontoEsperadoActivos(),
+    getSolicitudesPendientes(),
+    getTurnosHoy(dia),
+    getAceptadosHoy(dia),
+    getRecuperacionesHoy()
+  ]);
+  
+  const aceptadosPorTurno = agruparPorTurno(aceptadosHoy);
+  
+  const turnosConDetalle = turnosHoy.map(turno => {
+    const nombres = aceptadosPorTurno[turno.id_turno] || [];
+    const lugares = turno.cupo - nombres.length;
+    
+    return {
+      ...turno,
+      aceptados: nombres,
+      lugares: lugares < 0 ? 0 : lugares
+    };
+  });
+  
+  return {
+    cifras: {
+      esperado,
+      cobrado,
+      deben: morosos.length,
+      pendientes
+    },
+    morosos,
+    dia,
+    turnosHoy: turnosConDetalle,
+    recuperaciones
+  };
+}
+
+/**
+ * Obtiene el tablero del entrenador
+ */
+async function getTableroEntrenador(idUsuario) {
+  await mantenimientoModel.prepararInicio();
+  const entrenador = await entrenadoresModel.getEntrenadorByUsuarioId(idUsuario);
+  const idEntrenador = entrenador?.id_entrenador;
+  
+  if (!idEntrenador) {
+    return {
+      error: 'Esta sesión no tiene entrenador.'
+    };
+  }
+  
+  const dia = getDiaHoy();
+  
+  const [
+    turnosHoy,
+    aceptadosHoy,
+    recuperaciones,
+    pendientes,
+    aCargo,
+    deben,
+    sugeridos
+  ] = await Promise.all([
+    getTurnosHoyEntrenador(idEntrenador, dia),
+    getAceptadosHoyEntrenador(idEntrenador, dia),
+    getRecuperacionesHoyEntrenador(idEntrenador),
+    getSolicitudesPendientesEntrenador(idEntrenador),
+    getPracticantesACargo(idEntrenador),
+    getDebenEntrenador(idEntrenador),
+    getSugeridosEntrenador(idEntrenador)
+  ]);
+  
+  const aceptadosPorTurno = agruparPorTurno(aceptadosHoy);
+  
+  const turnosConDetalle = turnosHoy.map(turno => {
+    const nombres = aceptadosPorTurno[turno.id_turno] || [];
+    const lugares = turno.cupo - nombres.length;
+    
+    return {
+      ...turno,
+      aceptados: nombres,
+      lugares: lugares < 0 ? 0 : lugares
+    };
+  });
+  
+  return {
+    dia,
+    turnosHoy: turnosConDetalle,
+    recuperaciones,
+    pendientes,
+    aCargo,
+    deben,
+    sugeridos
+  };
+}
+
+/**
+ * Obtiene el tablero del practicante
+ */
+async function getTableroPracticante(idUsuario) {
+  await mantenimientoModel.prepararInicio();
+  const persona = await getInicioPracticante(idUsuario);
+  if (!persona) {
+    return { error: 'Esta sesión no tiene practicante.' };
+  }
+  const dia = getDiaHoy();
+  const turnos = await getTurnosAceptadosPracticante(idUsuario);
+  const hoy = turnos.filter((fila) => fila.dia === dia);
+  return {
+    dia,
+    persona: {
+      id_practicante: persona.id_practicante,
+      entrenador: persona.entrenador,
+      id_entrenador_usuario: persona.id_entrenador_usuario,
+      cuota_al_dia: Boolean(persona.cuota_al_dia),
+      adeudado: Number(persona.adeudado)
+    },
+    turnos,
+    hoy,
+    rutinas: [],
+    ejercicios: 0
+  };
+}
+
 module.exports = {
   getPracticantesMorosos,
   getTotalCobradoMes,
@@ -341,4 +504,7 @@ module.exports = {
   getSugeridosEntrenador,
   getInicioPracticante,
   getTurnosAceptadosPracticante,
+  getTableroAdmin,
+  getTableroEntrenador,
+  getTableroPracticante,
 };

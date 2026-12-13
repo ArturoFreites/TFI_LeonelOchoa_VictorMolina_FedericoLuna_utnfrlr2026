@@ -1,9 +1,9 @@
-const agendaService = require('../services/agendaService');
+const agendaModel = require('../models/agendaModel');
 
 async function create(req, res, next) {
   try {
     const { dia, horas, cupo, tipo } = req.body;
-    const result = await agendaService.crearTurnos(req.session.id_usuario, dia, horas, Number(cupo), tipo);
+    const result = await agendaModel.crearTurnos(req.session.id_usuario, dia, horas, Number(cupo), tipo);
     res.status(201).json(result);
   } catch (error) {
     if (error.message.includes('válido') || error.message.includes('Elegí') || error.message.includes('debe ser')) {
@@ -16,7 +16,7 @@ async function create(req, res, next) {
 async function list(req, res, next) {
   try {
     const { dia } = req.query;
-    const turnos = await agendaService.listarTurnos(req.session.id_usuario, dia);
+    const turnos = await agendaModel.listarTurnos(req.session.id_usuario, dia);
     res.json({ turnos });
   } catch (error) {
     next(error);
@@ -26,7 +26,7 @@ async function list(req, res, next) {
 async function remove(req, res, next) {
   try {
     const { dia, horas } = req.body;
-    const result = await agendaService.eliminarTurnos(req.session.id_usuario, dia, horas);
+    const result = await agendaModel.eliminarTurnos(req.session.id_usuario, dia, horas);
     res.json(result);
   } catch (error) {
     if (error.message.includes('válido') || error.message.includes('Elegí')) {

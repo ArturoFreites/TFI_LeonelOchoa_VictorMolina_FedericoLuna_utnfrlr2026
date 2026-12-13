@@ -1,5 +1,5 @@
 /**
- * Repositorio de entrenadores
+ * Modelo de entrenadores — acceso a datos.
  */
 const db = require('../config/database');
 

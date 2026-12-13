@@ -1,7 +1,10 @@
 /**
- * Repositorio de practicantes
+ * Modelo de practicantes — acceso a datos y lógica de negocio.
  */
 const db = require('../config/database');
+const movimientosModel = require('./movimientosModel');
+const mantenimientoModel = require('./mantenimientoModel');
+const { periodoMes, mesDeHoy } = require('../utils/dateHelpers');
 
 /**
  * Crea un nuevo practicante
@@ -110,6 +113,61 @@ async function getPracticantesByEntrenador(idEntrenador) {
   return rows;
 }
 
+/**
+ * Actualiza el estado de cuota al día de un practicante
+ * Lógica consolidada: tiene cuota al día si tiene al menos un cobro > 0 en el mes actual
+ */
+async function actualizarCuotaAlDia(idPracticante) {
+  const periodo = periodoMes(mesDeHoy());
+  if (!periodo) return;
+
+  const tieneCobroMes = await movimientosModel.tieneCobro(
+    idPracticante,
+    periodo.inicio,
+    periodo.fin
+  );
+  await updateCuotaAlDia(idPracticante, tieneCobroMes);
+}
+
+/**
+ * Verifica si un practicante cumple requisitos para solicitar horarios
+ */
+async function puedeReservar(idPracticante) {
+  const practicante = await getPracticanteById(idPracticante);
+  if (!practicante) {
+    return { puede: false, razon: 'Practicante no encontrado' };
+  }
+  if (practicante.estado !== 'activo') {
+    return { puede: false, razon: 'La ficha está inactiva' };
+  }
+  if (!practicante.cuota_al_dia) {
+    return { puede: false, razon: 'Falta la cuota de este mes' };
+  }
+  return { puede: true };
+}
+
+/**
+ * Obtiene un practicante por ID
+ */
+async function getPracticante(idPracticante) {
+  return await getPracticanteById(idPracticante);
+}
+
+/**
+ * Actualiza el estado (activo/inactivo)
+ */
+async function cambiarEstado(idPracticante, estado) {
+  if (!['activo', 'inactivo'].includes(estado)) {
+    throw new Error('Estado inválido');
+  }
+  const result = await updateEstado(idPracticante, estado);
+  if (result === 0) {
+    throw new Error('Practicante no encontrado');
+  }
+  await mantenimientoModel.soltarHorariosFijos();
+  return { success: true, aviso: estado === 'inactivo' ? 'baja' : 'alta' };
+}
+
 module.exports = {
   createPracticante,
   listarPracticantes,
@@ -118,4 +176,8 @@ module.exports = {
   updateEstado,
   updateCuotaAlDia,
   getPracticantesByEntrenador,
+  actualizarCuotaAlDia,
+  puedeReservar,
+  getPracticante,
+  cambiarEstado,
 };

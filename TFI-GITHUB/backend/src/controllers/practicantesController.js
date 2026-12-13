@@ -1,14 +1,14 @@
 /**
  * Controlador de practicantes
  */
-const practicantesService = require('../services/practicantesService');
+const practicantesModel = require('../models/practicantesModel');
 
 /**
  * GET /api/practicantes
  */
 async function list(req, res, next) {
   try {
-    const practicantes = await practicantesService.listarPracticantes();
+    const practicantes = await practicantesModel.listarPracticantes();
     res.json({ practicantes });
   } catch (error) {
     next(error);
@@ -21,7 +21,7 @@ async function list(req, res, next) {
 async function getOne(req, res, next) {
   try {
     const idPracticante = Number(req.params.id);
-    const practicante = await practicantesService.getPracticante(idPracticante);
+    const practicante = await practicantesModel.getPracticante(idPracticante);
     if (!practicante) {
       return res.status(404).json({ error: 'Practicante no encontrado' });
     }
@@ -40,7 +40,7 @@ async function updateEstado(req, res, next) {
     const idPracticante = Number(req.params.id);
     const { estado } = req.body;
 
-    await practicantesService.cambiarEstado(idPracticante, estado);
+    await practicantesModel.cambiarEstado(idPracticante, estado);
     res.json({ success: true });
   } catch (error) {
     if (error.message.includes('no encontrado') || error.message.includes('inválido')) {

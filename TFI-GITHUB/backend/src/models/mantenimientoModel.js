@@ -1,5 +1,5 @@
 /**
- * Tareas del inicio original: soltar horarios fijos y vencer consultas y mensajes.
+ * Modelo de mantenimiento: tareas del inicio (soltar horarios fijos, vencer consultas y mensajes).
  */
 const db = require('../config/database');
 

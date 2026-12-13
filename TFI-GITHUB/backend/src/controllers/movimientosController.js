@@ -1,7 +1,7 @@
 /**
  * Controlador de movimientos (caja)
  */
-const movimientosService = require('../services/movimientosService');
+const movimientosModel = require('../models/movimientosModel');
 
 /**
  * POST /api/movimientos/cobro
@@ -10,7 +10,7 @@ async function registrarCobro(req, res, next) {
   try {
     const { id_practicante, fecha, concepto, monto, metodo_pago } = req.body;
 
-    const result = await movimientosService.registrarCobro({
+    const result = await movimientosModel.registrarCobro({
       idUsuario: req.session.id_usuario,
       idPracticante: Number(id_practicante),
       fecha,
@@ -35,7 +35,7 @@ async function registrarPago(req, res, next) {
   try {
     const { fecha, concepto, monto, metodo_pago } = req.body;
 
-    const result = await movimientosService.registrarPago({
+    const result = await movimientosModel.registrarPago({
       idUsuario: req.session.id_usuario,
       fecha,
       concepto,
@@ -58,7 +58,7 @@ async function registrarPago(req, res, next) {
 async function getResumen(req, res, next) {
   try {
     const { mes } = req.query;
-    const resumen = await movimientosService.getResumenMes(mes);
+    const resumen = await movimientosModel.getResumenMes(mes);
     res.json(resumen);
   } catch (error) {
     if (error.message.includes('válid')) {
@@ -74,7 +74,7 @@ async function getResumen(req, res, next) {
 async function getCobros(req, res, next) {
   try {
     const { mes } = req.query;
-    const cobros = await movimientosService.getCobros(mes);
+    const cobros = await movimientosModel.getCobros(mes);
     res.json({ cobros });
   } catch (error) {
     next(error);
@@ -87,7 +87,7 @@ async function getCobros(req, res, next) {
 async function getPagos(req, res, next) {
   try {
     const { mes } = req.query;
-    const pagos = await movimientosService.getPagos(mes);
+    const pagos = await movimientosModel.getPagos(mes);
     res.json({ pagos });
   } catch (error) {
     next(error);

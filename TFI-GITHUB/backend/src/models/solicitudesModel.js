@@ -1,35 +1,131 @@
 /**
- * Servicio de solicitudes de horarios
+ * Modelo de solicitudes de horarios — acceso a datos y lógica de negocio.
  */
-const solicitudesRepository = require('../repositories/solicitudesRepository');
-const agendaRepository = require('../repositories/agendaRepository');
-const practicantesService = require('./practicantesService');
-const entrenadoresRepository = require('../repositories/entrenadoresRepository');
-const practicantesRepository = require('../repositories/practicantesRepository');
+const db = require('../config/database');
+const agendaModel = require('./agendaModel');
+const practicantesModel = require('./practicantesModel');
+const entrenadoresModel = require('./entrenadoresModel');
+
+async function createSolicitud(idPracticante, idTurno, estado = 'pendiente') {
+  const [result] = await db.query(
+    'INSERT INTO SOLICITUD (id_practicante, id_turno, estado) VALUES (?, ?, ?)',
+    [idPracticante, idTurno, estado]
+  );
+  return result.insertId;
+}
+
+async function getSolicitudById(idSolicitud) {
+  const [rows] = await db.query(
+    `SELECT 
+      s.id_solicitud,
+      s.id_practicante,
+      s.id_turno,
+      s.estado,
+      t.id_entrenador,
+      t.dia,
+      t.hora
+    FROM SOLICITUD s
+    JOIN TURNO t ON t.id_turno = s.id_turno
+    WHERE s.id_solicitud = ?`,
+    [idSolicitud]
+  );
+  return rows[0] || null;
+}
+
+async function getSolicitudesByEntrenador(idEntrenador, estado = null) {
+  let query = `
+    SELECT 
+      s.id_solicitud,
+      s.id_practicante,
+      s.id_turno,
+      s.estado,
+      t.dia,
+      t.hora,
+      t.tipo,
+      u.nombre as nombre_practicante
+    FROM SOLICITUD s
+    JOIN TURNO t ON t.id_turno = s.id_turno
+    JOIN PRACTICANTE p ON p.id_practicante = s.id_practicante
+    JOIN USUARIO u ON u.id_usuario = p.id_usuario
+    WHERE t.id_entrenador = ?
+  `;
+  const params = [idEntrenador];
+  if (estado) {
+    query += ' AND s.estado = ?';
+    params.push(estado);
+  }
+  query += ' ORDER BY t.dia, t.hora';
+  const [rows] = await db.query(query, params);
+  return rows;
+}
+
+async function getSolicitudesByPracticante(idPracticante, estado = null) {
+  let query = `
+    SELECT 
+      s.id_solicitud,
+      s.id_turno,
+      s.estado,
+      t.dia,
+      t.hora,
+      t.tipo
+    FROM SOLICITUD s
+    JOIN TURNO t ON t.id_turno = s.id_turno
+    WHERE s.id_practicante = ?
+  `;
+  const params = [idPracticante];
+  if (estado) {
+    query += ' AND s.estado = ?';
+    params.push(estado);
+  }
+  query += ' ORDER BY t.dia, t.hora';
+  const [rows] = await db.query(query, params);
+  return rows;
+}
+
+async function updateEstadoSolicitud(idSolicitud, estado) {
+  const [result] = await db.query('UPDATE SOLICITUD SET estado = ? WHERE id_solicitud = ?', [
+    estado,
+    idSolicitud,
+  ]);
+  return result.affectedRows;
+}
+
+async function deleteSolicitud(idSolicitud) {
+  const [result] = await db.query('DELETE FROM SOLICITUD WHERE id_solicitud = ?', [idSolicitud]);
+  return result.affectedRows;
+}
+
+/**
+ * Verifica si un practicante ya tiene una solicitud pendiente o aceptada en un turno
+ */
+async function tieneSolicitudEnTurno(idPracticante, idTurno) {
+  const [rows] = await db.query(
+    "SELECT COUNT(*) as total FROM SOLICITUD WHERE id_practicante = ? AND id_turno = ? AND estado IN ('pendiente', 'aceptada')",
+    [idPracticante, idTurno]
+  );
+  return rows[0].total > 0;
+}
 
 /**
  * Crea una solicitud de horario (practicante)
  */
 async function solicitarHorario(idPracticante, idTurno) {
-  // Verificar que el practicante pueda reservar
-  const puede = await practicantesService.puedeReservar(idPracticante);
+  const puede = await practicantesModel.puedeReservar(idPracticante);
   if (!puede.puede) {
     throw new Error(puede.razon);
   }
 
-  // Verificar que el turno exista
-  const turno = await agendaRepository.getTurnoById(idTurno);
+  const turno = await agendaModel.getTurnoById(idTurno);
   if (!turno) {
     throw new Error('El turno seleccionado no es válido');
   }
 
-  // Verificar que no tenga ya una solicitud pendiente/aceptada en ese turno
-  const tieneSolicitud = await solicitudesRepository.tieneSolicitudEnTurno(idPracticante, idTurno);
+  const tieneSolicitud = await tieneSolicitudEnTurno(idPracticante, idTurno);
   if (tieneSolicitud) {
     throw new Error('Ya tenés una solicitud pendiente o aceptada para este turno');
   }
 
-  const idSolicitud = await solicitudesRepository.createSolicitud(idPracticante, idTurno);
+  const idSolicitud = await createSolicitud(idPracticante, idTurno);
   return { idSolicitud };
 }
 
@@ -41,18 +137,15 @@ async function solicitarHorarios(idPracticante, idsTurnos) {
     throw new Error('Elegí al menos un horario');
   }
 
-  // Verificar que el practicante pueda reservar
-  const puede = await practicantesService.puedeReservar(idPracticante);
+  const puede = await practicantesModel.puedeReservar(idPracticante);
   if (!puede.puede) {
     throw new Error(puede.razon);
   }
 
-  const db = require('../config/database');
   const guardadas = [];
   let falla = '';
   const horasOcupadas = new Set();
 
-  // Obtener horas ya ocupadas
   const [ocupadas] = await db.query(`
     SELECT t.dia, TIME_FORMAT(t.hora, '%H:%i') AS hora
     FROM SOLICITUD s
@@ -65,31 +158,27 @@ async function solicitarHorarios(idPracticante, idsTurnos) {
   });
 
   for (const idTurno of idsTurnos) {
-    // Verificar que el turno exista
-    const turno = await agendaRepository.getTurnoById(idTurno);
+    const turno = await agendaModel.getTurnoById(idTurno);
     if (!turno) {
       if (falla === '') falla = 'invalido';
       continue;
     }
 
-    // Verificar duplicado
     const [hora] = await db.query("SELECT TIME_FORMAT(hora, '%H:%i') as hora FROM TURNO WHERE id_turno = ?", [idTurno]);
     const clave = `${turno.dia}|${hora[0].hora}`;
     
-    // Verificar que no tenga ya una solicitud en ese turno
-    const tieneSolicitud = await solicitudesRepository.tieneSolicitudEnTurno(idPracticante, idTurno);
+    const tieneSolicitud = await tieneSolicitudEnTurno(idPracticante, idTurno);
     if (tieneSolicitud) {
       if (falla === '') falla = 'duplicado';
       continue;
     }
 
-    // Verificar que no tenga otra solicitud a esa misma hora
     if (horasOcupadas.has(clave)) {
       if (falla === '') falla = 'ocupado';
       continue;
     }
 
-    const idSolicitud = await solicitudesRepository.createSolicitud(idPracticante, idTurno);
+    const idSolicitud = await createSolicitud(idPracticante, idTurno);
     guardadas.push(idSolicitud);
     horasOcupadas.add(clave);
   }
@@ -107,25 +196,25 @@ async function solicitarHorarios(idPracticante, idsTurnos) {
  * Lista solicitudes del entrenador
  */
 async function listarSolicitudesEntrenador(idUsuario, estado = null) {
-  const entrenador = await entrenadoresRepository.getEntrenadorByUsuarioId(idUsuario);
+  const entrenador = await entrenadoresModel.getEntrenadorByUsuarioId(idUsuario);
   if (!entrenador) {
     throw new Error('Esta sesión no tiene entrenador');
   }
-  return await solicitudesRepository.getSolicitudesByEntrenador(entrenador.id_entrenador, estado);
+  return await getSolicitudesByEntrenador(entrenador.id_entrenador, estado);
 }
 
 /**
  * Lista solicitudes del practicante
  */
 async function listarSolicitudesPracticante(idPracticante, estado = null) {
-  return await solicitudesRepository.getSolicitudesByPracticante(idPracticante, estado);
+  return await getSolicitudesByPracticante(idPracticante, estado);
 }
 
 /**
  * Acepta una solicitud (entrenador)
  */
 async function aceptarSolicitud(idSolicitud) {
-  const solicitud = await solicitudesRepository.getSolicitudById(idSolicitud);
+  const solicitud = await getSolicitudById(idSolicitud);
   if (!solicitud) {
     throw new Error('Solicitud no encontrada');
   }
@@ -134,16 +223,14 @@ async function aceptarSolicitud(idSolicitud) {
     throw new Error('Ese pedido ya estaba en ese estado');
   }
 
-  // Verificar que haya cupo
-  const turno = await agendaRepository.getTurnoById(solicitud.id_turno);
-  const ocupados = await agendaRepository.getOcupacionTurno(solicitud.id_turno);
+  const turno = await agendaModel.getTurnoById(solicitud.id_turno);
+  const ocupados = await agendaModel.getOcupacionTurno(solicitud.id_turno);
 
   if (ocupados >= turno.cupo) {
     throw new Error('No hay lugar. El pedido no cambió');
   }
 
-  // Verificar que el practicante pueda reservar
-  const practicante = await practicantesRepository.getPracticanteById(solicitud.id_practicante);
+  const practicante = await practicantesModel.getPracticanteById(solicitud.id_practicante);
   if (!practicante) {
     throw new Error('Practicante no encontrado');
   }
@@ -154,7 +241,7 @@ async function aceptarSolicitud(idSolicitud) {
     throw new Error('Falta la cuota de este mes');
   }
 
-  await solicitudesRepository.updateEstadoSolicitud(idSolicitud, 'aceptada');
+  await updateEstadoSolicitud(idSolicitud, 'aceptada');
   return { success: true };
 }
 
@@ -162,7 +249,7 @@ async function aceptarSolicitud(idSolicitud) {
  * Rechaza una solicitud (entrenador)
  */
 async function rechazarSolicitud(idSolicitud) {
-  const solicitud = await solicitudesRepository.getSolicitudById(idSolicitud);
+  const solicitud = await getSolicitudById(idSolicitud);
   if (!solicitud) {
     throw new Error('Solicitud no encontrada');
   }
@@ -171,7 +258,7 @@ async function rechazarSolicitud(idSolicitud) {
     throw new Error('Ese pedido ya estaba en ese estado');
   }
 
-  await solicitudesRepository.updateEstadoSolicitud(idSolicitud, 'rechazada');
+  await updateEstadoSolicitud(idSolicitud, 'rechazada');
   return { success: true };
 }
 
@@ -179,7 +266,7 @@ async function rechazarSolicitud(idSolicitud) {
  * Pide baja de un turno (practicante)
  */
 async function pedirBaja(idSolicitud) {
-  const solicitud = await solicitudesRepository.getSolicitudById(idSolicitud);
+  const solicitud = await getSolicitudById(idSolicitud);
   if (!solicitud) {
     throw new Error('Solicitud no encontrada');
   }
@@ -188,7 +275,7 @@ async function pedirBaja(idSolicitud) {
     throw new Error('Ese turno no está aceptado');
   }
 
-  await solicitudesRepository.updateEstadoSolicitud(idSolicitud, 'baja_pedida');
+  await updateEstadoSolicitud(idSolicitud, 'baja_pedida');
   return { success: true };
 }
 
@@ -196,7 +283,7 @@ async function pedirBaja(idSolicitud) {
  * Acepta la baja (entrenador)
  */
 async function aceptarBaja(idSolicitud) {
-  const solicitud = await solicitudesRepository.getSolicitudById(idSolicitud);
+  const solicitud = await getSolicitudById(idSolicitud);
   if (!solicitud) {
     throw new Error('Solicitud no encontrada');
   }
@@ -205,7 +292,7 @@ async function aceptarBaja(idSolicitud) {
     throw new Error('No hay baja pedida');
   }
 
-  await solicitudesRepository.deleteSolicitud(idSolicitud);
+  await deleteSolicitud(idSolicitud);
   return { success: true };
 }
 
@@ -213,7 +300,7 @@ async function aceptarBaja(idSolicitud) {
  * Rechaza la baja (entrenador)
  */
 async function rechazarBaja(idSolicitud) {
-  const solicitud = await solicitudesRepository.getSolicitudById(idSolicitud);
+  const solicitud = await getSolicitudById(idSolicitud);
   if (!solicitud) {
     throw new Error('Solicitud no encontrada');
   }
@@ -222,7 +309,7 @@ async function rechazarBaja(idSolicitud) {
     throw new Error('No hay baja pedida');
   }
 
-  await solicitudesRepository.updateEstadoSolicitud(idSolicitud, 'aceptada');
+  await updateEstadoSolicitud(idSolicitud, 'aceptada');
   return { success: true };
 }
 
@@ -230,7 +317,7 @@ async function rechazarBaja(idSolicitud) {
  * Da de baja directamente (entrenador)
  */
 async function darBaja(idSolicitud) {
-  await solicitudesRepository.deleteSolicitud(idSolicitud);
+  await deleteSolicitud(idSolicitud);
   return { success: true };
 }
 
@@ -238,8 +325,6 @@ async function darBaja(idSolicitud) {
  * Obtiene turnos disponibles para el practicante (con información de ocupación y estado de solicitud)
  */
 async function getTurnosDisponiblesPracticante(idPracticante, idUsuario) {
-  const db = require('../config/database');
-  
   const [turnos] = await db.query(`
     SELECT
       t.id_turno,
@@ -281,6 +366,13 @@ async function getTurnosDisponiblesPracticante(idPracticante, idUsuario) {
 }
 
 module.exports = {
+  createSolicitud,
+  getSolicitudById,
+  getSolicitudesByEntrenador,
+  getSolicitudesByPracticante,
+  updateEstadoSolicitud,
+  deleteSolicitud,
+  tieneSolicitudEnTurno,
   solicitarHorario,
   solicitarHorarios,
   listarSolicitudesEntrenador,
