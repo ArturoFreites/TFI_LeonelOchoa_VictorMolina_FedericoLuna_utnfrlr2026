@@ -87,7 +87,7 @@ async function publicarSemana(conexion, idEntrenador, hora, tipo, cupo) {
     for (const tabla of [
       'CONVERSACION_VISTA', 'MENSAJE', 'CONSULTA', 'REGISTRO', 'RECUPERACION',
       'SOLICITUD', 'ASIGNACION', 'RUTINA_EJERCICIO', 'RUTINA', 'MOVIMIENTO',
-      'TURNO', 'PRACTICANTE', 'ENTRENADOR', 'USUARIO'
+      'TURNO', 'PRACTICANTE', 'ENTRENADOR', 'USUARIO', 'CUOTA'
     ]) {
       await conexion.query('TRUNCATE TABLE ' + tabla);
     }

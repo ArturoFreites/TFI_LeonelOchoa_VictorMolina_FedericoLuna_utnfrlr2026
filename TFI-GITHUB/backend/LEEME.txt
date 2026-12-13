@@ -1,81 +1,22 @@
-﻿Lo que corre en la computadora.
+Lo que corre en la computadora (servidor Atlas).
 
-Arranque
---------
-Desde esta carpeta:
+server.js es la entrada: publica el frontend, monta /api y usa sesión con express-session.
 
-    npm install
-    npm start
+Estructura MVC en src/:
+  models/      consultas MySQL y reglas del gimnasio
+  controllers/ cada respuesta JSON de la API
+  routes/      enlaces GET/POST/PUT/DELETE bajo /api
+  middlewares/ quién puede entrar y límites de intentos
+  config/      .env y pool de MySQL
 
-Las páginas quedan en http://localhost:3000.
-La raíz abre el ingreso. Sin sesión, una pantalla de rol vuelve al ingreso.
+database/crear_base.sql y seed.js — npm run crear-db recrea atlas con datos demo.
 
-Antes del primer arranque, la base tiene que existir. En una instalación nueva
-se corre una sola vez sql/crear_tablas.sql. Detalle en sql/LEEME.txt.
+Copiá .env.example a .env (nunca subas .env). Por defecto root sin contraseña en local; en esta VM de prueba puede ser distinto.
 
-Conexión
---------
-config/base.js lee:
+npm install
+npm run crear-db
+npm start
 
-    MYSQL_HOST
-    MYSQL_USER
-    MYSQL_PASSWORD
-    ATLAS_DB_NAME
+Queda en http://localhost:3000. Ingreso: admin@atlas.local o Administrador, contraseña atlas2026 (tras seed).
 
-La sesión usa ATLAS_SESSION_SECRET.
-Los correos y las claves de las cuentas de prueba también salen del entorno:
-ATLAS_ADMIN_CORREO, ATLAS_ADMIN_CLAVE y el resto de pares de .env.example.
-ATLAS_LEONEL_CLAVE deja creados leonel_admin, leonel_entrenador y leonel_practicante.
-server.js lee .env si ese archivo está en esta carpeta.
-No hace falta pegar contraseñas en estos textos: se definen en el entorno
-antes de npm start. Ejemplo en PowerShell:
-
-    $env:MYSQL_PASSWORD = "tu_contraseña"
-    npm start
-
-Hay un ejemplo de nombres de variables en .env.example. Si se usa un archivo
-.env, no se sube al repositorio.
-
-Pruebas
--------
-    npm test
-
-Crean un esquema temporal, comprueban pantallas y filas, y lo borran.
-No usan la base de trabajo. Opcional: ATLAS_QA_ORIGINAL apunta a un server.js
-de referencia para comparar.
-
-Carpetas
---------
-server.js       arranca el puerto
-app.js          monta sesión, control de rol, rutas y archivos estáticos
-config/         entorno, pool de MySQL, claves de ingreso, perfiles de Leonel y ruta al frontend
-comun/          fechas, texto HTML, errores HTTP, entrenador, horas e iconos
-middleware/     acceso por rol, reglas del día y encabezado con el nombre
-ejercicios/     módulo: rutas, servicio, consultas y vista
-caja/           módulo: valor de la cuota, cobro, pago y mes, mismo patrón que ejercicios
-servicios/      mantenimiento diario y baja de turnos
-rutas/          formularios que todavía no pasaron a un módulo propio
-vistas/         HTML de esas pantallas
-sql/            scripts de MySQL
-pruebas/        contratos HTTP y MySQL
-
-El detalle de capas y nombres de archivo está en ARQUITECTURA.txt.
-
-Comportamiento (resumen)
-------------------------
-El ingreso acepta nombre o correo, más la contraseña. La sesión guarda
-id_usuario, rol y nombre. Salir cierra la sesión.
-
-Administrador: altas, caja (valor de la cuota, cobro y pago con método; pago sin practicante), fichas,
-inicio con falta recaudar, cobros, pagos y resultado del mes (montos con $).
-
-Entrenador: ejercicios propios, rutinas (también con la lista común),
-asignación, agenda, solicitudes y conversación.
-
-Practicante: horarios, baja, recuperación del día, rutina asignada y conversación.
-
-Las reglas diarias (pase de consultas, cierre de rutinas y soltado de horarios)
-corren una vez por día de calendario al abrir una pantalla de rol con sesión.
-
-Datos de demostración (opcional): node cargar-datos-demo.js.
-Deja las cuentas de prueba, con las claves del entorno. Borra el resto de las personas y las conversaciones anteriores.
+La lógica de negocio del Leonel original (cuota, caja, horarios, solicitudes, chat, etc.) sigue igual; solo cambió cómo está ordenado el código. Ver README.md del proyecto.
